@@ -53,6 +53,7 @@ export const brands = sqliteTable('brands', {
   name: text('name').notNull(),
   logoSvgOrUrl: text('logo_svg_or_url').notNull().default(''),
   sortOrder: integer('sort_order').notNull().default(0),
+  isMonochrome: integer('is_monochrome', { mode: 'boolean' }).notNull().default(true),
 });
 
 export const services = sqliteTable('services', {

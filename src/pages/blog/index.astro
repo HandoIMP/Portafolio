@@ -4,6 +4,7 @@ import { getDb } from '../../db';
 import { getPublishedBlogPosts } from '../../lib/queries';
 import { estimateReadingMinutes } from '../../lib/markdown';
 import { SITE_DEFAULTS } from '../../lib/site-config';
+import ButtonLabel from '../../components/ButtonLabel.astro';
 
 const d1 = Astro.locals.runtime?.env?.DB;
 const db = d1 ? getDb(d1) : null;
@@ -20,7 +21,7 @@ const posts = await getPublishedBlogPosts(db);
         Blog SEO · Archivo Editorial
       </span>
       <h1 class="mt-4 text-4xl font-medium tracking-tight sm:text-6xl">
-        Ideas sobre marca, <span class="font-serif italic font-normal text-accent-blue">proceso</span> y criterio visual.
+        Ideas sobre marca, <span class="heading-accent font-serif italic font-normal text-accent-blue">proceso</span> y criterio visual.
       </h1>
       <p class="mt-4 max-w-2xl text-base text-ink/70">
         Reflexiones, guías y casos detrás de escena sobre diseño gráfico interdisciplinario, fotografía y web.
@@ -35,9 +36,10 @@ const posts = await getPublishedBlogPosts(db);
         </p>
         <a
           href="/#trabajo"
-          class="mt-6 inline-flex items-center gap-2 rounded-full border border-ink/15 px-5 py-2.5 text-sm font-medium text-ink hover:border-ink"
+          data-button-text-loop
+          class="mt-6 inline-flex items-center gap-2 rounded-full border border-ink/15 px-5 py-2.5 text-sm font-medium text-ink"
         >
-          Explorar portafolio →
+          <ButtonLabel text="Explorar portafolio" /> →
         </a>
       </div>
     ) : (
@@ -52,14 +54,17 @@ const posts = await getPublishedBlogPosts(db);
               })
             : '';
           return (
-            <article class="group flex flex-col overflow-hidden rounded-3xl border border-ink/12 bg-white transition-colors hover:border-ink/35">
+            <article
+              data-reveal-item
+              class="flex flex-col overflow-hidden rounded-3xl border border-ink/12 bg-white"
+            >
               {post.coverUrl && (
                 <a href={`/blog/${post.slug}`} class="block overflow-hidden border-b border-ink/10 bg-canvas">
                   <img
                     src={post.coverUrl}
                     alt={post.title}
                     loading="lazy"
-                    class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    class="aspect-[16/10] w-full object-cover"
                   />
                 </a>
               )}
@@ -71,7 +76,7 @@ const posts = await getPublishedBlogPosts(db);
                     <span>{readMins} min de lectura</span>
                   </div>
                   <h2 class="mt-3 text-2xl font-medium tracking-tight text-ink">
-                    <a href={`/blog/${post.slug}`} class="hover:text-accent-blue transition-colors">
+                    <a href={`/blog/${post.slug}`}>
                       {post.title}
                     </a>
                   </h2>
@@ -80,7 +85,7 @@ const posts = await getPublishedBlogPosts(db);
                 <div class="mt-6 border-t border-ink/8 pt-4">
                   <a
                     href={`/blog/${post.slug}`}
-                    class="inline-flex items-center gap-1.5 text-sm font-medium text-ink group-hover:text-accent-blue"
+                    class="inline-flex items-center gap-1.5 text-sm font-medium text-ink"
                   >
                     <span>Leer artículo</span>
                     <span aria-hidden="true">→</span>

@@ -64,7 +64,7 @@ import { SITE_DEFAULTS } from '../../lib/site-config';
           <button
             id="login-submit"
             type="submit"
-            class="w-full rounded-full bg-ink px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-blue disabled:opacity-50"
+            class="w-full rounded-full bg-ink px-5 py-3 text-sm font-medium text-canvas disabled:opacity-50"
           >
             Iniciar sesión
           </button>
@@ -82,9 +82,11 @@ import { SITE_DEFAULTS } from '../../lib/site-config';
       const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null;
 
       if (form && errorEl && submitBtn) {
+        const originalLabel = submitBtn.textContent || 'Iniciar sesión';
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           submitBtn.disabled = true;
+          submitBtn.textContent = 'Verificando…';
           errorEl.classList.add('hidden');
 
           try {
@@ -106,6 +108,7 @@ import { SITE_DEFAULTS } from '../../lib/site-config';
             errorEl.classList.remove('hidden');
           } finally {
             submitBtn.disabled = false;
+            submitBtn.textContent = originalLabel;
           }
         });
       }

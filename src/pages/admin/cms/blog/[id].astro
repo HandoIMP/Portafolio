@@ -114,12 +114,12 @@ const p = post ?? defaults;
         <div class="flex gap-3">
           {!isNew && (
             <button type="button" id="delete-btn"
-              class="rounded-full border border-red-300 px-5 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
+              class="rounded-full border border-red-300 px-5 py-2.5 text-sm font-medium text-red-600">
               Eliminar
             </button>
           )}
           <button type="submit"
-            class="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent-blue disabled:opacity-50">
+            class="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas disabled:opacity-50">
             {isNew ? 'Crear artículo' : 'Guardar cambios'}
           </button>
         </div>

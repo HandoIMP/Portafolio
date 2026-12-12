@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { eq } from 'drizzle-orm';
+import { asc, sql } from 'drizzle-orm';
 import { getDb } from '../../../db';
 import { sessions, users } from '../../../db/schema';
 import {
@@ -25,7 +25,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return Response.json({ ok: false, error: 'Correo y contraseña son obligatorios.' }, { status: 400 });
   }
 
-  const userRows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  const userRows = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email}`)
+    .orderBy(asc(users.id))
+    .limit(1);
   const user = userRows[0];
   if (!user) {
     return Response.json({ ok: false, error: 'Credenciales inválidas.' }, { status: 401 });

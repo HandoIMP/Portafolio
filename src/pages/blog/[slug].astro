@@ -4,6 +4,7 @@ import { getDb } from '../../db';
 import { getBlogPostBySlug } from '../../lib/queries';
 import { estimateReadingMinutes, renderMarkdown } from '../../lib/markdown';
 import { SITE_DEFAULTS } from '../../lib/site-config';
+import ButtonLabel from '../../components/ButtonLabel.astro';
 
 const { slug } = Astro.params;
 const d1 = Astro.locals.runtime?.env?.DB;
@@ -63,9 +64,10 @@ const jsonLd = post
       </p>
       <a
         href="/blog"
-        class="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas hover:bg-accent-blue"
+        data-button-text-loop
+        class="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas"
       >
-        ← Volver al blog
+        ← <ButtonLabel text="Volver al blog" />
       </a>
     </main>
   ) : (

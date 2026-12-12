@@ -1,25 +1,55 @@
 ---
 import { SITE_DEFAULTS } from '../lib/site-config';
+import { CURSOR_STICKER_IMAGES, getVisualStyle } from '../lib/site-customization';
+import ButtonLabel from './ButtonLabel.astro';
 
 interface Props {
   showCta?: boolean;
+  settings?: Record<string, string>;
 }
 
-const { showCta = true } = Astro.props;
+const { showCta = true, settings = {} } = Astro.props;
+const trailImages = CURSOR_STICKER_IMAGES;
+const backgroundStyle = getVisualStyle(settings, 'footer-cta', 'background');
+const cardStyle = getVisualStyle(settings, 'footer-cta', 'card');
+const headingStyle = getVisualStyle(settings, 'footer-cta', 'heading');
+const buttonStyle = getVisualStyle(settings, 'footer-cta', 'button');
 ---
 
-<footer class="mt-20 border-t border-ink/10 bg-canvas">
+<footer class="mt-20 border-t border-canvas/10 bg-ink text-canvas">
   {showCta && (
-    <section class="mx-auto max-w-7xl px-4 pt-16 pb-12 sm:px-6 lg:pt-24">
-      <div class="relative overflow-hidden rounded-3xl border border-ink/12 bg-ink px-6 py-12 text-canvas sm:px-12 sm:py-16">
-        <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+    <section data-reveal data-cms-target="background" style={backgroundStyle} class="w-full pt-16 pb-12 lg:pt-24">
+      <div
+        data-hero-stage
+        data-cms-target="card"
+        data-footer-cta-card
+        style={cardStyle}
+        class="relative w-full overflow-hidden border-y border-canvas/10 bg-ink px-4 py-12 text-canvas sm:px-6 sm:py-16"
+      >
+        <div
+          data-hero-trail
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        >
+          {trailImages.map((item) => (
+            <img
+              src={item}
+              alt=""
+              decoding="async"
+              loading="lazy"
+              data-trail-item
+              class="pointer-events-none absolute top-0 left-0 h-auto w-24 opacity-0 sm:w-28 md:w-32"
+            />
+          ))}
+        </div>
+        <div class="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div class="max-w-2xl">
             <span class="inline-block rounded-full bg-accent-green px-3 py-1 text-xs font-medium uppercase tracking-wider text-ink">
               {SITE_DEFAULTS.tagline}
             </span>
-            <h2 class="mt-5 text-3xl font-medium leading-[1.08] tracking-tight sm:text-5xl">
+            <h2 data-cms-target="heading" style={headingStyle} class="mt-5 text-3xl font-medium leading-[1.08] tracking-tight sm:text-5xl">
               ¿Listo para dar forma a algo{' '}
-              <span class="font-serif italic font-normal text-accent-green">auténtico</span>?
+              <span class="heading-accent font-serif italic font-normal text-accent-green">auténtico</span>?
             </h2>
             <p class="mt-4 max-w-xl text-base text-canvas/75 sm:text-lg">
               Cuéntanos tu proyecto de logotipo, producción visual, fotografía o página web.
@@ -28,18 +58,24 @@ const { showCta = true } = Astro.props;
           <div class="flex flex-wrap items-center gap-3">
             <a
               href="/contacto"
-              class="inline-flex items-center gap-2 rounded-full bg-accent-orange px-6 py-3.5 text-sm font-medium text-white transition-transform hover:-translate-y-0.5"
+              data-button-text-loop
+              data-cms-target="button"
+              style={buttonStyle}
+              class="inline-flex items-center gap-2 rounded-full bg-accent-orange px-6 py-3.5 text-sm font-medium text-white"
             >
-              <span>Iniciar conversación</span>
+              <ButtonLabel text="Iniciar conversación" />
               <span aria-hidden="true">→</span>
             </a>
             <a
               href={SITE_DEFAULTS.whatsappUrl}
+              data-button-text-loop
+              data-cms-target="button"
+              style={buttonStyle}
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-2 rounded-full border border-canvas/25 px-6 py-3.5 text-sm font-medium text-canvas transition-colors hover:border-canvas"
+              class="inline-flex items-center gap-2 rounded-full bg-accent-orange px-6 py-3.5 text-sm font-medium text-white"
             >
-              WhatsApp
+              <ButtonLabel text="WhatsApp" />
             </a>
           </div>
         </div>
@@ -48,38 +84,38 @@ const { showCta = true } = Astro.props;
   )}
 
   <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-    <div class="grid gap-10 border-b border-ink/10 pb-10 md:grid-cols-12">
+    <div class="grid gap-10 border-b border-canvas/15 pb-10 md:grid-cols-12">
       <div class="md:col-span-5">
         <a href="/" class="inline-flex items-center gap-3">
           <img
-            src="/brand/imprudente-wordmark.svg"
+            src="/brand/logo-imp.svg"
             alt={SITE_DEFAULTS.fullTitle}
-            class="h-7 w-auto"
+            class="h-7 w-auto brightness-0 invert"
           />
         </a>
-        <p class="mt-3 max-w-sm text-sm text-ink/65">
+        <p class="mt-3 max-w-sm text-sm text-canvas/65">
           {SITE_DEFAULTS.tagline} — Diseño de logotipo, producción visual, fotografía y páginas web.
         </p>
       </div>
 
       <div class="md:col-span-3">
-        <h3 class="text-xs font-medium uppercase tracking-wider text-ink/45">Explorar</h3>
+        <h3 class="text-xs font-medium uppercase tracking-wider text-canvas/45">Explorar</h3>
         <ul class="mt-3 space-y-2 text-sm">
-          <li><a href="/#trabajo" class="text-ink/80 hover:text-accent-blue">Trabajo</a></li>
-          <li><a href="/#equipo" class="text-ink/80 hover:text-accent-blue">Equipo</a></li>
-          <li><a href="/#servicios" class="text-ink/80 hover:text-accent-blue">Servicios</a></li>
-          <li><a href="/blog" class="text-ink/80 hover:text-accent-blue">Blog</a></li>
-          <li><a href="/contacto" class="text-ink/80 hover:text-accent-blue">Contacto</a></li>
+          <li><a href="/#trabajo" class="text-canvas/80 hover:text-accent-green">Trabajo</a></li>
+          <li><a href="/#equipo" class="text-canvas/80 hover:text-accent-green">Equipo</a></li>
+          <li><a href="/#servicios" class="text-canvas/80 hover:text-accent-green">Servicios</a></li>
+          <li><a href="/blog" class="text-canvas/80 hover:text-accent-green">Blog</a></li>
+          <li><a href="/contacto" class="text-canvas/80 hover:text-accent-green">Contacto</a></li>
         </ul>
       </div>
 
       <div class="md:col-span-4">
-        <h3 class="text-xs font-medium uppercase tracking-wider text-ink/45">Contacto directo</h3>
+        <h3 class="text-xs font-medium uppercase tracking-wider text-canvas/45">Contacto directo</h3>
         <ul class="mt-3 space-y-2 text-sm">
           <li>
             <a
               href={`mailto:${SITE_DEFAULTS.email}`}
-              class="font-medium text-ink hover:text-accent-blue"
+              class="font-medium text-canvas hover:text-accent-green"
             >
               {SITE_DEFAULTS.email}
             </a>
@@ -89,7 +125,7 @@ const { showCta = true } = Astro.props;
               href={SITE_DEFAULTS.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-ink/80 hover:text-accent-blue"
+              class="text-canvas/80 hover:text-accent-green"
             >
               WhatsApp · {SITE_DEFAULTS.whatsappDisplay}
             </a>
@@ -99,21 +135,21 @@ const { showCta = true } = Astro.props;
               href={SITE_DEFAULTS.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-ink/80 hover:text-accent-blue"
+              class="text-canvas/80 hover:text-accent-green"
             >
               Instagram · {SITE_DEFAULTS.instagramHandle}
             </a>
           </li>
-          <li class="pt-1 text-xs text-ink/55">{SITE_DEFAULTS.location}</li>
+          <li class="pt-1 text-xs text-canvas/55">{SITE_DEFAULTS.location}</li>
         </ul>
       </div>
     </div>
 
-    <div class="flex flex-col items-start justify-between gap-3 pt-6 text-xs text-ink/55 sm:flex-row sm:items-center">
+    <div class="flex flex-col items-start justify-between gap-3 pt-6 text-xs text-canvas/55 sm:flex-row sm:items-center">
       <p>{SITE_DEFAULTS.copyright}</p>
       <div class="flex items-center gap-4">
-        <a href="/blog" class="hover:text-ink">Archivo editorial (Blog)</a>
-        <a href="/sitemap.xml" class="hover:text-ink">Sitemap</a>
+        <a href="/blog" class="hover:text-canvas">Archivo editorial (Blog)</a>
+        <a href="/sitemap.xml" class="hover:text-canvas">Sitemap</a>
       </div>
     </div>
   </div>

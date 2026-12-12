@@ -70,7 +70,9 @@ function sqlStr(value) {
 async function main() {
   const generated = ensureLocalDevVars();
   const devVars = loadDevVars();
-  const adminEmail = process.env.ADMIN_EMAIL || devVars.ADMIN_EMAIL || 'Imprudente.sw@gmail.com';
+  const adminEmail = (process.env.ADMIN_EMAIL || devVars.ADMIN_EMAIL || 'Imprudente.sw@gmail.com')
+    .trim()
+    .toLowerCase();
   const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || devVars.ADMIN_INITIAL_PASSWORD;
 
   if (!adminPassword) {
@@ -211,14 +213,21 @@ async function main() {
   ];
 
   const initialBrands = [
-    'ISH',
-    'HC Construcción',
-    'Electromecánica San Carlos',
-    'NaluExperience',
-    'Las Luchas',
-    'Mint Moving',
-    'Quick Lift',
-    'Alugama / Go Glass',
+    { name: 'Alugama', logoSvgOrUrl: '/logofolio/alugama.webp' },
+    { name: 'Aurea', logoSvgOrUrl: '/logofolio/aurea.webp' },
+    { name: 'EcoTours', logoSvgOrUrl: '/logofolio/ecotours.webp' },
+    { name: 'Electromecánica', logoSvgOrUrl: '/logofolio/electromecanica.webp' },
+    { name: 'Fundación', logoSvgOrUrl: '/logofolio/fundacion.webp' },
+    { name: 'Go Glass', logoSvgOrUrl: '/logofolio/goglass.webp' },
+    { name: 'HC Construcción', logoSvgOrUrl: '/logofolio/hcconstruccion.webp' },
+    { name: 'Innertly', logoSvgOrUrl: '/logofolio/innertly.webp' },
+    { name: 'ISH', logoSvgOrUrl: '/logofolio/ish.webp' },
+    { name: 'Las Luchas', logoSvgOrUrl: '/logofolio/las-luchas.webp' },
+    { name: 'Los Toros', logoSvgOrUrl: '/logofolio/lostoros.webp' },
+    { name: 'Nalu 1', logoSvgOrUrl: '/logofolio/nalu1.webp' },
+    { name: 'Nalu 2', logoSvgOrUrl: '/logofolio/nalu2.webp' },
+    { name: 'Página 5', logoSvgOrUrl: '/logofolio/Página 5.webp' },
+    { name: 'Página 11', logoSvgOrUrl: '/logofolio/Página 11.webp' },
   ];
 
   const initialServices = [
@@ -253,9 +262,19 @@ async function main() {
   ];
 
   const statements = [
+    `UPDATE users
+     SET password_hash = ${sqlStr(passwordHash)}
+     WHERE id = (
+       SELECT id FROM users
+       WHERE lower(email) = lower(${sqlStr(adminEmail)})
+       ORDER BY id
+       LIMIT 1
+     );`,
     `INSERT INTO users (email, name, password_hash, created_at)
-     VALUES (${sqlStr(adminEmail)}, 'Alejandro', ${sqlStr(passwordHash)}, ${sqlStr(now)})
-     ON CONFLICT(email) DO UPDATE SET password_hash = excluded.password_hash;`,
+     SELECT ${sqlStr(adminEmail)}, 'Alejandro', ${sqlStr(passwordHash)}, ${sqlStr(now)}
+     WHERE NOT EXISTS (
+       SELECT 1 FROM users WHERE lower(email) = lower(${sqlStr(adminEmail)})
+     );`,
   ];
 
   for (const p of initialProjects) {
@@ -277,10 +296,10 @@ async function main() {
     SELECT 2, ${sqlStr(initialTeam[1].name)}, ${sqlStr(initialTeam[1].role)}, ${sqlStr(initialTeam[1].bioShort)}, ${sqlStr(initialTeam[1].photoUrl)}, ${initialTeam[1].rotationDeg}, 2
     WHERE (SELECT COUNT(*) FROM team_members) < 2;`);
 
-  initialBrands.forEach((brandName, idx) => {
-    statements.push(`INSERT INTO brands (id, name, logo_svg_or_url, sort_order)
-      SELECT ${idx + 1}, ${sqlStr(brandName)}, '', ${idx + 1}
-      WHERE NOT EXISTS (SELECT 1 FROM brands WHERE name = ${sqlStr(brandName)});`);
+  initialBrands.forEach((brand, idx) => {
+    statements.push(`INSERT INTO brands (name, logo_svg_or_url, sort_order)
+      SELECT ${sqlStr(brand.name)}, ${sqlStr(brand.logoSvgOrUrl)}, ${idx + 1}
+      WHERE NOT EXISTS (SELECT 1 FROM brands WHERE logo_svg_or_url = ${sqlStr(brand.logoSvgOrUrl)});`);
   });
 
   initialServices.forEach((srv, idx) => {

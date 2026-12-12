@@ -1,0 +1,80 @@
+---
+---
+
+<div id="custom-cursor" data-cursor-mode="default" aria-hidden="true">
+  <span data-cursor-label>Ver proyecto</span>
+  <span data-cursor-arrow aria-hidden="true">↗</span>
+  <span data-cursor-magnifier aria-hidden="true"></span>
+</div>
+
+<script>
+  const cursor = document.getElementById('custom-cursor');
+  const finePointer = window.matchMedia('(pointer: fine)');
+
+  if (cursor && finePointer.matches) {
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let currentX = targetX;
+    let currentY = targetY;
+    let visible = false;
+
+    const setMode = (mode: 'default' | 'link' | 'project' | 'gallery') => {
+      cursor.dataset.cursorMode = mode;
+    };
+
+    const updateMode = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) {
+        setMode('default');
+        return;
+      }
+
+      if (target.closest('[data-project-card]')) {
+        setMode('project');
+      } else if (target.closest('[data-lightbox-src]')) {
+        setMode('gallery');
+      } else if (target.closest('a, button, summary, [role="button"]')) {
+        setMode('link');
+      } else {
+        setMode('default');
+      }
+    };
+
+    const render = () => {
+      currentX += (targetX - currentX) * 0.22;
+      currentY += (targetY - currentY) * 0.22;
+      cursor.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) translate(-50%, -50%)`;
+      requestAnimationFrame(render);
+    };
+
+    document.addEventListener('pointermove', (event) => {
+      targetX = event.clientX;
+      targetY = event.clientY;
+      visible = true;
+      cursor.dataset.cursorVisible = 'true';
+      updateMode(event.target);
+    });
+
+    document.addEventListener('pointerleave', () => {
+      visible = false;
+      cursor.dataset.cursorVisible = 'false';
+    });
+
+    document.addEventListener('pointerdown', () => {
+      cursor.dataset.cursorPressed = 'true';
+    });
+
+    document.addEventListener('pointerup', () => {
+      cursor.dataset.cursorPressed = 'false';
+    });
+
+    document.addEventListener('pointerover', (event) => {
+      updateMode(event.target);
+    });
+
+    render();
+
+    finePointer.addEventListener('change', () => {
+      cursor.dataset.cursorVisible = finePointer.matches && visible ? 'true' : 'false';
+    });
+  }
+</script>

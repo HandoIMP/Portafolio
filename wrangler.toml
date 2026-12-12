@@ -10,9 +10,6 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "imprudente-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "5dff750c-ff2d-428a-addb-3fccffab9807"
 migrations_dir = "drizzle"
 
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "imprudente-media"

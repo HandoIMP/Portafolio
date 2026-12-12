@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getDb } from '../../db';
 import { getOtherProjects, getProjectBySlug } from '../../lib/queries';
 import { SITE_DEFAULTS } from '../../lib/site-config';
+import ButtonLabel from '../../components/ButtonLabel.astro';
 
 const { slug } = Astro.params;
 const d1 = Astro.locals.runtime?.env?.DB;
@@ -33,9 +34,10 @@ const otherProjects = project ? await getOtherProjects(db, project.slug, 2) : []
       </p>
       <a
         href="/#trabajo"
-        class="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas hover:bg-accent-blue transition-colors"
+        data-button-text-loop
+        class="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas"
       >
-        ← Volver a trabajos
+        ← <ButtonLabel text="Volver a trabajos" />
       </a>
     </main>
   ) : (
@@ -50,10 +52,10 @@ const otherProjects = project ? await getOtherProjects(db, project.slug, 2) : []
         </a>
       </div>
 
-      <div class="grid gap-10 lg:grid-cols-12">
+      <div class="grid gap-10 lg:grid-cols-12" data-sticky-container>
         <!-- Columna editorial fija -->
         <aside class="lg:col-span-4">
-          <div class="rounded-3xl border border-ink/12 bg-white p-6 lg:sticky lg:top-28">
+          <div class="rounded-3xl border border-ink/12 bg-white p-6 lg:sticky lg:top-28" data-sticky-aside>
             <div class="flex flex-wrap gap-1.5">
               {project.disciplines.map((disc) => (
                 <span class="rounded-full border border-ink/12 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink/80">
@@ -102,9 +104,10 @@ const otherProjects = project ? await getOtherProjects(db, project.slug, 2) : []
 
             <a
               href={`/contacto?servicio=${encodeURIComponent(project.services || '')}`}
-              class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent-blue px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-accent-orange"
+              data-button-text-loop
+              class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent-blue px-5 py-3 text-sm font-medium text-white"
             >
-              <span>Cotizar un proyecto similar</span>
+              <ButtonLabel text="Cotizar un proyecto similar" />
               <span aria-hidden="true">→</span>
             </a>
           </div>
@@ -193,7 +196,7 @@ const otherProjects = project ? await getOtherProjects(db, project.slug, 2) : []
         <section class="mt-20 border-t border-ink/10 pt-12">
           <div class="flex items-center justify-between gap-4">
             <h2 class="text-2xl font-medium tracking-tight sm:text-3xl">
-              Otros <span class="font-serif italic font-normal text-accent-blue">proyectos</span>
+              Otros <span class="heading-accent font-serif italic font-normal text-accent-blue">proyectos</span>
             </h2>
             <a href="/#trabajo" class="text-sm font-medium text-ink/70 hover:text-ink">
               Ver todos →
@@ -204,7 +207,7 @@ const otherProjects = project ? await getOtherProjects(db, project.slug, 2) : []
             {otherProjects.map((item) => (
               <a
                 href={`/trabajo/${item.slug}`}
-                class="group flex flex-col overflow-hidden rounded-3xl border border-ink/12 bg-white transition-colors hover:border-ink/35"
+                class="flex flex-col overflow-hidden rounded-3xl border border-ink/12 bg-white"
               >
                 {item.coverType === 'video' ? (
                   <video
@@ -220,12 +223,12 @@ const otherProjects = project ? await getOtherProjects(db, project.slug, 2) : []
                     src={item.coverMediaUrl}
                     alt={item.title}
                     loading="lazy"
-                    class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    class="aspect-[16/10] w-full object-cover"
                   />
                 )}
                 <div class="flex items-center justify-between p-5">
                   <div>
-                    <h3 class="text-lg font-medium text-ink group-hover:text-accent-blue transition-colors">
+                    <h3 class="text-lg font-medium text-ink">
                       {item.title}
                     </h3>
                     <p class="text-xs text-ink/60">{item.client}</p>
@@ -250,7 +253,7 @@ const otherProjects = project ? await getOtherProjects(db, project.slug, 2) : []
         id="lightbox-close"
         type="button"
         aria-label="Cerrar imagen"
-        class="absolute top-3 right-3 rounded-full bg-ink/80 px-3 py-1.5 text-sm font-medium text-canvas hover:bg-accent-orange"
+        class="absolute top-3 right-3 rounded-full bg-ink/80 px-3 py-1.5 text-sm font-medium text-canvas"
       >
         ✕
       </button>

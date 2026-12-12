@@ -118,5 +118,188 @@ const navItems = [
         </main>
       </div>
     </div>
+
+    <script>
+      type FeedbackKind = 'pending' | 'success' | 'error';
+      type StoredFeedback = {
+        message: string;
+        kind: Exclude<FeedbackKind, 'pending'>;
+        expiresAt: number;
+      };
+
+      const feedbackKey = 'admin-action-feedback';
+      const feedback = document.createElement('div');
+      const feedbackMessage = document.createElement('span');
+      const dismissFeedback = document.createElement('button');
+      let feedbackTimer = 0;
+      let feedbackVersion = 0;
+
+      function clearStoredFeedback() {
+        try {
+          sessionStorage.removeItem(feedbackKey);
+        } catch (error) {
+          console.error('No se pudo limpiar el mensaje de feedback:', error);
+        }
+      }
+
+      function storeFeedback(stored: StoredFeedback) {
+        try {
+          sessionStorage.setItem(feedbackKey, JSON.stringify(stored));
+        } catch (error) {
+          console.error('No se pudo guardar el mensaje de feedback:', error);
+        }
+      }
+
+      feedback.className =
+        'fixed bottom-4 right-4 z-[200] hidden max-w-sm items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm shadow-lg';
+      feedback.setAttribute('role', 'status');
+      feedback.setAttribute('aria-live', 'polite');
+      dismissFeedback.type = 'button';
+      dismissFeedback.textContent = '×';
+      dismissFeedback.setAttribute('aria-label', 'Cerrar mensaje');
+      dismissFeedback.className = 'ml-2 text-lg leading-none text-ink/50 hover:text-ink';
+      feedback.append(feedbackMessage, dismissFeedback);
+      document.body.appendChild(feedback);
+
+      function showFeedback(message: string, kind: FeedbackKind, duration = 0) {
+        window.clearTimeout(feedbackTimer);
+        const version = ++feedbackVersion;
+        feedbackMessage.textContent = message;
+        feedback.className =
+          'fixed bottom-4 right-4 z-[200] flex max-w-sm items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm shadow-lg';
+        feedback.classList.add(
+          kind === 'error'
+            ? 'border-red-300 text-red-700'
+            : kind === 'success'
+              ? 'border-green-300 text-green-800'
+              : 'border-ink/15 text-ink'
+        );
+        feedback.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        feedback.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
+
+        if (duration > 0) {
+          feedbackTimer = window.setTimeout(() => {
+            if (version !== feedbackVersion) return;
+            feedback.classList.add('hidden');
+            clearStoredFeedback();
+          }, duration);
+        }
+      }
+
+      function reportResult(message: string, kind: Exclude<FeedbackKind, 'pending'>) {
+        const expiresAt = Date.now() + 5000;
+        const stored: StoredFeedback = { message, kind, expiresAt };
+        storeFeedback(stored);
+        showFeedback(message, kind, expiresAt - Date.now());
+      }
+
+      dismissFeedback.addEventListener('click', () => {
+        window.clearTimeout(feedbackTimer);
+        feedback.classList.add('hidden');
+        clearStoredFeedback();
+      });
+
+      try {
+        const savedFeedback = sessionStorage.getItem(feedbackKey);
+        if (savedFeedback) {
+          const parsed = JSON.parse(savedFeedback) as StoredFeedback;
+          const remaining = parsed.expiresAt - Date.now();
+          if (
+            typeof parsed.message === 'string' &&
+            (parsed.kind === 'success' || parsed.kind === 'error') &&
+            remaining > 0
+          ) {
+            showFeedback(parsed.message, parsed.kind, remaining);
+          } else {
+            clearStoredFeedback();
+          }
+        }
+      } catch (error) {
+        console.error('No se pudo recuperar el mensaje de feedback:', error);
+        clearStoredFeedback();
+      }
+
+      const originalFetch = window.fetch.bind(window);
+      const feedbackFetch: typeof window.fetch = async (input, init) => {
+        const requestUrl = input instanceof Request ? input.url : String(input);
+        const requestMethod = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+        const url = new URL(requestUrl, window.location.href);
+        const isAdminMutation =
+          url.origin === window.location.origin &&
+          url.pathname.startsWith('/api/admin/') &&
+          ['POST', 'PUT', 'PATCH', 'DELETE'].includes(requestMethod);
+
+        if (!isAdminMutation) return originalFetch(input, init);
+
+        clearStoredFeedback();
+        const isUpload = url.pathname.endsWith('/media/upload') || init?.body instanceof FormData;
+        const pendingMessage =
+          url.pathname.endsWith('/site-settings') && requestMethod === 'DELETE'
+            ? 'Restableciendo colores…'
+            : isUpload
+              ? url.pathname.endsWith('/cursor-images')
+                ? 'Subiendo imágenes…'
+                : 'Subiendo archivo…'
+              : requestMethod === 'DELETE'
+                ? 'Eliminando…'
+                : 'Guardando cambios…';
+        showFeedback(pendingMessage, 'pending');
+
+        try {
+          const response = await originalFetch(input, init);
+          let data: { ok?: unknown; error?: unknown; message?: unknown } | null = null;
+          try {
+            data = (await response.clone().json()) as typeof data;
+          } catch {
+            data = null;
+          }
+
+          if (!response.ok || data?.ok === false) {
+            const error =
+              typeof data?.error === 'string' && data.error
+                ? data.error
+                : `La solicitud falló (HTTP ${response.status}).`;
+            reportResult(error, 'error');
+            return response;
+          }
+
+          let successMessage = 'Cambios guardados correctamente.';
+          if (typeof data?.message === 'string') {
+            successMessage = data.message;
+          } else if (url.pathname.endsWith('/site-settings') && requestMethod === 'DELETE') {
+            successMessage = 'Colores restablecidos a sus valores por defecto.';
+          } else if (url.pathname.endsWith('/media/upload')) {
+            successMessage = 'Archivo subido correctamente.';
+          } else if (
+            url.pathname.endsWith('/cursor-images') &&
+            requestMethod === 'POST' &&
+            init?.body instanceof FormData
+          ) {
+            successMessage = 'Imágenes subidas correctamente.';
+          } else if (url.pathname.endsWith('/cursor-images') && requestMethod === 'DELETE') {
+            successMessage = 'Imagen eliminada correctamente.';
+          } else if (requestMethod === 'DELETE') {
+            successMessage = 'Eliminación completada.';
+          }
+          reportResult(successMessage, 'success');
+          return response;
+        } catch (error) {
+          const message =
+            error instanceof Error ? `No se pudo completar la solicitud: ${error.message}` : 'Error de conexión.';
+          reportResult(message, 'error');
+          throw error;
+        }
+      };
+      window.fetch = feedbackFetch;
+
+      const logoutForm = document.querySelector<HTMLFormElement>('form[action="/api/auth/logout"]');
+      logoutForm?.addEventListener('submit', () => {
+        const button = logoutForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (button) {
+          button.disabled = true;
+          button.textContent = 'Cerrando sesión…';
+        }
+      });
+    </script>
   </body>
 </html>

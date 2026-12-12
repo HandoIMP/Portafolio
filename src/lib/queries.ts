@@ -1,6 +1,7 @@
 import { asc, desc, eq } from 'drizzle-orm';
 import type { Database } from '../db';
 import { blogPosts, brands, projects, services, siteSettings, teamMembers } from '../db/schema';
+import { BRAND_LOGO_ASSETS, isBrandLogoAsset } from './brand-assets';
 
 export interface ContentBlock {
   type: 'text' | 'image' | 'video';
@@ -83,14 +84,13 @@ export const FALLBACK_HOME_DATA = {
       sortOrder: 2,
     },
   ],
-  brands: [
-    { id: 1, name: 'ISH', logoSvgOrUrl: '', sortOrder: 1 },
-    { id: 2, name: 'HC Construcción', logoSvgOrUrl: '', sortOrder: 2 },
-    { id: 3, name: 'Electromecánica San Carlos', logoSvgOrUrl: '', sortOrder: 3 },
-    { id: 4, name: 'NaluExperience', logoSvgOrUrl: '', sortOrder: 4 },
-    { id: 5, name: 'Las Luchas', logoSvgOrUrl: '', sortOrder: 5 },
-    { id: 6, name: 'Quick Lift', logoSvgOrUrl: '', sortOrder: 6 },
-  ],
+  brands: BRAND_LOGO_ASSETS.map((asset, index) => ({
+    id: index + 1,
+    name: asset.name,
+    logoSvgOrUrl: asset.src,
+    sortOrder: index + 1,
+    isMonochrome: true,
+  })),
   services: [
     {
       id: 1,
@@ -147,13 +147,32 @@ export async function getHomeData(db: Database | null) {
     return {
       projects: projectRows.map(mapProject),
       team: teamRows.length > 0 ? teamRows : FALLBACK_HOME_DATA.team,
-      brands: brandRows.length > 0 ? brandRows : FALLBACK_HOME_DATA.brands,
+      brands: brandRows
+        .filter((brand) => isBrandLogoAsset(brand.logoSvgOrUrl))
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
       services: serviceRows.length > 0 ? serviceRows : FALLBACK_HOME_DATA.services,
       settings,
     };
   } catch {
     return FALLBACK_HOME_DATA;
   }
+}
+
+export async function getSiteSettings(db: Database | null): Promise<Record<string, string>> {
+  if (!db) return {};
+  const rows = await db.select().from(siteSettings);
+  return Object.fromEntries(rows.map((row) => [row.key, row.value]));
+}
+
+export async function getLatestPublishedBlogPost(db: Database | null) {
+  if (!db) return null;
+  const rows = await db
+    .select()
+    .from(blogPosts)
+    .where(eq(blogPosts.status, 'published'))
+    .orderBy(desc(blogPosts.publishedAt), desc(blogPosts.id))
+    .limit(1);
+  return rows[0] || null;
 }
 
 export async function getProjectBySlug(db: Database | null, slug: string) {

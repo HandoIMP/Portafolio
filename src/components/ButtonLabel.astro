@@ -1,0 +1,16 @@
+---
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+---
+
+<span data-button-label>
+  <span data-button-carousel aria-hidden="true">
+    <span>{text}</span>
+    <span>{text}</span>
+    <span>{text}</span>
+  </span>
+  <span class="sr-only">{text}</span>
+</span>

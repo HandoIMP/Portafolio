@@ -1,0 +1,340 @@
+---
+const logoSequence = [
+  'imprudente-dc-azul-negativo-b.svg',
+  'imprudente-dc-azul-negativo-b_2.svg',
+  'imprudente-dc-azul-negativo.svg',
+  'imprudente-dc-naranja-negativo-b.svg',
+  'imprudente-dc-naranja-negativo.svg',
+  'imprudente-dc-verde-negativo.svg',
+  'imprudente-dc-azul.svg',
+] as const;
+---
+
+<div
+  id="page-transition"
+  data-page-transition
+  role="status"
+  aria-label="Cargando página"
+  aria-hidden="true"
+  hidden
+>
+  <div data-page-transition-background class="page-transition__background"></div>
+  <div
+    data-page-transition-background-secondary
+    class="page-transition__background page-transition__background--secondary"
+  ></div>
+  <div
+    data-page-transition-gradient-fill
+    class="page-transition__background page-transition__background--gradient-fill"
+  ></div>
+  <div data-page-transition-logo class="page-transition__logo">
+    {logoSequence.map((logo, index) => (
+      <img
+        src={`/assets-general/logo-original-color/${logo}`}
+        alt=""
+        aria-hidden="true"
+        width="351"
+        height="112"
+        class:list={[
+          'page-transition__image',
+          index === 0 && 'page-transition__image--first',
+        ]}
+        data-page-transition-final={logo === 'imprudente-dc-azul.svg' ? '' : undefined}
+      />
+    ))}
+  </div>
+</div>
+
+<script>
+  import gsap from 'gsap';
+
+  const overlay = document.querySelector<HTMLElement>('[data-page-transition]');
+  const background = document.querySelector<HTMLElement>(
+    '[data-page-transition-background]'
+  );
+  const secondaryBackground = document.querySelector<HTMLElement>(
+    '[data-page-transition-background-secondary]'
+  );
+  const gradientFill = document.querySelector<HTMLElement>(
+    '[data-page-transition-gradient-fill]'
+  );
+  const logo = document.querySelector<HTMLElement>('[data-page-transition-logo]');
+  const sequenceImages = Array.from(
+    document.querySelectorAll<HTMLImageElement>('.page-transition__image')
+  );
+  const finalLogo = document.querySelector<HTMLImageElement>(
+    '[data-page-transition-final]'
+  );
+  const animatedImages = sequenceImages.filter((image) => image !== finalLogo);
+
+  let transitionInProgress = false;
+
+  const waitForTimeline = (timeline: gsap.core.Timeline): Promise<void> =>
+    new Promise((resolve) => {
+      timeline.eventCallback('onComplete', resolve);
+    });
+
+  const isEligibleLink = (anchor: HTMLAnchorElement, event: MouseEvent): boolean => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      anchor.target === '_blank' ||
+      anchor.hasAttribute('download') ||
+      anchor.dataset.pageTransition === 'disabled'
+    ) {
+      return false;
+    }
+
+    const destination = new URL(anchor.href, window.location.href);
+    if (destination.origin !== window.location.origin) return false;
+
+    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const destinationPath = destination.pathname.replace(/\/+$/, '') || '/';
+    if (
+      currentPath === destinationPath &&
+      window.location.search === destination.search &&
+      destination.hash
+    ) {
+      return false;
+    }
+
+    return destination.href !== window.location.href;
+  };
+
+  const playLogoSequence = (): gsap.core.Timeline => {
+    gsap.set(sequenceImages, { opacity: 0 });
+
+    const timeline = gsap.timeline();
+    animatedImages.forEach((image, index) => {
+      timeline.set(image, { opacity: 1 });
+
+      if (index < animatedImages.length - 1) {
+        timeline.set(image, { opacity: 0 }, '+=0.14');
+      } else {
+        timeline.to({}, { duration: 0.14 });
+      }
+    });
+
+    return timeline;
+  };
+
+  const showFinalLogo = (): void => {
+    if (!logo || !finalLogo) return;
+
+    const previousLogo = animatedImages[animatedImages.length - 1];
+    gsap.set(finalLogo, { opacity: 0 });
+    gsap.set(previousLogo, { opacity: 1 });
+    gsap.set(logo, { opacity: 1 });
+    gsap.to([previousLogo, finalLogo], {
+      opacity: (index) => (index === 0 ? 0 : 1),
+      duration: 1.35,
+      ease: 'power2.out',
+    });
+  };
+
+  const moveLogoToNavbar = async (delay: number): Promise<void> => {
+    if (!logo || !background || !secondaryBackground || !gradientFill) return;
+
+    const target = document.querySelector<HTMLElement>(
+      '[data-page-transition-target]'
+    );
+    if (!target) return;
+
+    const startRect = logo.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const logoAspect = 351 / 112;
+    const targetVisibleWidth = Math.min(
+      targetRect.width,
+      targetRect.height * logoAspect
+    );
+    const targetScale = targetVisibleWidth / startRect.width;
+    const startCenterX = startRect.left + startRect.width / 2;
+    const startCenterY = startRect.top + startRect.height / 2;
+    const targetCenterX = targetRect.left + targetRect.width / 2;
+    const targetCenterY = targetRect.top + targetRect.height / 2;
+    const targetX = targetCenterX - startCenterX;
+    const targetY = targetCenterY - startCenterY;
+    const arcX = targetX * 0.55;
+    const arcY = targetY * 0.32 - 70;
+
+    const timeline = gsap.timeline({ delay });
+    timeline
+      .to(
+        background,
+        {
+          opacity: 0,
+          duration: 0.45,
+          ease: 'power2.out',
+        },
+        0
+      )
+      .call(showFinalLogo, [], 0.1)
+      .to(
+        secondaryBackground,
+        {
+          opacity: 0,
+          duration: 1.35,
+          ease: 'power2.out',
+        },
+        0.1
+      )
+      .to(
+        gradientFill,
+        {
+          opacity: 0,
+          duration: 1.35,
+          ease: 'power2.out',
+        },
+        0.1
+      )
+      .to(
+        logo,
+        {
+          keyframes: [
+            {
+              x: arcX,
+              y: arcY,
+              scale: targetScale * 1.08,
+              duration: 0.42,
+              ease: 'power2.out',
+            },
+            {
+              x: targetX,
+              y: targetY,
+              scale: targetScale,
+              duration: 0.58,
+              ease: 'power2.inOut',
+            },
+          ],
+        },
+        0.1
+      )
+      .to(
+        logo,
+        {
+          opacity: 0,
+          duration: 0.25,
+          ease: 'power2.in',
+        },
+        0.85
+      );
+
+    await waitForTimeline(timeline);
+  };
+
+  const runTransition = async (destination: URL): Promise<void> => {
+    if (
+      !overlay ||
+      !background ||
+      !secondaryBackground ||
+      !gradientFill ||
+      !logo ||
+      transitionInProgress
+    ) {
+      return;
+    }
+
+    transitionInProgress = true;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden', 'false');
+
+    gsap.set(background, { opacity: 1 });
+    gsap.set(secondaryBackground, { opacity: 1 });
+    gsap.set(gradientFill, { opacity: 1 });
+    gsap.set(logo, {
+      xPercent: -50,
+      yPercent: -50,
+      x: 0,
+      y: 0,
+      scale: 1,
+      opacity: 1,
+    });
+
+    try {
+      const sequenceTimeline = playLogoSequence();
+      const movementPromise = moveLogoToNavbar(
+        Math.max(0, sequenceTimeline.duration() - 0.1)
+      );
+      await Promise.all([
+        waitForTimeline(sequenceTimeline),
+        movementPromise,
+      ]);
+      window.location.assign(destination.href);
+    } catch (error) {
+      console.error('No se pudo completar la transición entre páginas.', error);
+      document.body.style.overflow = previousOverflow;
+      window.location.assign(destination.href);
+    }
+  };
+
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const anchor = event.target.closest<HTMLAnchorElement>('a[href]');
+    if (!anchor || !isEligibleLink(anchor, event)) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    event.preventDefault();
+    void runTransition(new URL(anchor.href, window.location.href));
+  });
+</script>
+
+<style>
+  [data-page-transition] {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  [data-page-transition][hidden] {
+    display: none;
+  }
+
+  .page-transition__background {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, #0d0c0c 0%, #000000 100%);
+  }
+
+  .page-transition__background--secondary {
+    background: #ffffff;
+    opacity: 1;
+  }
+
+  .page-transition__background--gradient-fill {
+    background: linear-gradient(to bottom, #0d0c0c 0%, #000000 100%);
+    opacity: 1;
+  }
+
+  .page-transition__logo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: clamp(19rem, 38vw, 34rem);
+    aspect-ratio: 351 / 112;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  .page-transition__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+  }
+
+  .page-transition__image--first {
+    opacity: 1;
+  }
+</style>

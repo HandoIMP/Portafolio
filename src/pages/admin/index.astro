@@ -47,7 +47,7 @@ const cards = [
       {cards.map((card) => (
         <a
           href={card.href}
-          class="group rounded-2xl border border-ink/10 bg-white p-5 transition-shadow hover:shadow-md"
+          class="rounded-2xl border border-ink/10 bg-white p-5"
         >
           <div class="flex items-center gap-3">
             <div class:list={['h-2.5 w-2.5 rounded-full', card.color]} />
@@ -62,19 +62,19 @@ const cards = [
     </div>
 
     <div class="mt-10 grid gap-4 sm:grid-cols-2">
-      <a href="/admin/crm" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm transition-shadow hover:shadow-md">
+      <a href="/admin/crm" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm">
         <span class="font-medium">CRM / Leads</span>
         <p class="mt-1 text-ink/60">Gestiona los mensajes de contacto y seguimiento de clientes.</p>
       </a>
-      <a href="/admin/cms/proyectos" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm transition-shadow hover:shadow-md">
+      <a href="/admin/cms/proyectos" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm">
         <span class="font-medium">Proyectos</span>
         <p class="mt-1 text-ink/60">Agrega, edita y ordena los casos de estudio del portafolio.</p>
       </a>
-      <a href="/admin/cms/blog" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm transition-shadow hover:shadow-md">
+      <a href="/admin/cms/blog" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm">
         <span class="font-medium">Blog</span>
         <p class="mt-1 text-ink/60">Escribe artículos para el blog con SEO optimizado.</p>
       </a>
-      <a href="/admin/cms/sitio" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm transition-shadow hover:shadow-md">
+      <a href="/admin/cms/sitio" class="rounded-xl border border-ink/10 bg-white px-5 py-4 text-sm">
         <span class="font-medium">Equipo & Sitio</span>
         <p class="mt-1 text-ink/60">Administra equipo, marcas y servicios mostrados en el home.</p>
       </a>

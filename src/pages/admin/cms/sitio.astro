@@ -1,8 +1,10 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { getDb } from '../../../db';
-import { teamMembers, brands, services } from '../../../db/schema';
+import { teamMembers, brands, services, siteSettings } from '../../../db/schema';
 import { asc } from 'drizzle-orm';
+import { getCursorImages } from '../../../lib/site-customization';
+import { BRAND_LOGO_ASSETS } from '../../../lib/brand-assets';
 
 const d1 = Astro.locals.runtime?.env?.DB;
 
@@ -13,6 +15,7 @@ type Service = typeof services.$inferSelect;
 let team: Team[] = [];
 let brandList: Brand[] = [];
 let serviceList: Service[] = [];
+let siteConfig: Record<string, string> = {};
 
 if (d1) {
   const db = getDb(d1);
@@ -22,8 +25,13 @@ if (d1) {
       db.select().from(brands).orderBy(asc(brands.sortOrder)),
       db.select().from(services).orderBy(asc(services.sortOrder)),
     ]);
+    const configRows = await db.select().from(siteSettings);
+    siteConfig = Object.fromEntries(configRows.map((row) => [row.key, row.value]));
   } catch { /* empty */ }
 }
+
+const heroCursorImages = getCursorImages(siteConfig, 'hero_cursor_images');
+const ctaCursorImages = getCursorImages(siteConfig, 'cta_cursor_images');
 ---
 
 <AdminLayout title="Equipo & Sitio" activeSection="sitio">
@@ -34,7 +42,7 @@ if (d1) {
       <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-xl font-medium tracking-tight">Equipo</h2>
         <button id="add-team" type="button"
-          class="rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas hover:bg-accent-blue">
+          class="rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas">
           + Agregar
         </button>
       </div>
@@ -52,8 +60,8 @@ if (d1) {
             </div>
             <textarea name="bioShort" rows="2" placeholder="Bio corta" class="mt-2 w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm">{m.bioShort}</textarea>
             <div class="mt-2 flex gap-2">
-              <button type="button" class="save-team rounded-full bg-ink/10 px-3 py-1.5 text-xs font-medium hover:bg-ink/20">Guardar</button>
-              <button type="button" class="del-team rounded-full px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50">Eliminar</button>
+              <button type="button" class="save-team rounded-full bg-ink/10 px-3 py-1.5 text-xs font-medium">Guardar</button>
+              <button type="button" class="del-team rounded-full px-3 py-1.5 text-xs font-medium text-red-600">Eliminar</button>
             </div>
           </div>
         ))}
@@ -65,18 +73,28 @@ if (d1) {
       <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-xl font-medium tracking-tight">Marcas</h2>
         <button id="add-brand" type="button"
-          class="rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas hover:bg-accent-blue">
+          class="rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas">
           + Agregar
         </button>
       </div>
+      <p class="mt-2 text-sm text-ink/60">Elige una imagen de logofolio; las marcas no necesitan un enlace.</p>
       <div id="brand-list" class="mt-4 space-y-3">
         {brandList.map((b) => (
-          <div class="brand-card flex items-center gap-3 rounded-xl border border-ink/10 bg-white px-5 py-3" data-id={b.id}>
-            <input name="name" value={b.name} placeholder="Nombre" class="flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm" />
-            <input name="logoSvgOrUrl" value={b.logoSvgOrUrl} placeholder="URL logo" class="flex-1 rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm" />
-            <input name="sortOrder" type="number" value={b.sortOrder} class="w-16 rounded-lg border border-ink/15 bg-canvas px-2 py-2 text-sm" />
-            <button type="button" class="save-brand rounded-full bg-ink/10 px-3 py-1.5 text-xs font-medium hover:bg-ink/20">Guardar</button>
-            <button type="button" class="del-brand text-xs text-red-600 hover:underline">✕</button>
+          <div class="brand-card grid gap-3 rounded-xl border border-ink/10 bg-white px-5 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_5rem_auto_auto_auto] sm:items-center" data-id={b.id}>
+            <input name="name" value={b.name} placeholder="Nombre" class="min-w-0 rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm" />
+            <select name="logoSvgOrUrl" aria-label="Imagen de marca" class="min-w-0 rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm">
+              <option value="" selected={!b.logoSvgOrUrl}>Sin imagen</option>
+              {BRAND_LOGO_ASSETS.map((asset) => (
+                <option value={asset.src} selected={b.logoSvgOrUrl === asset.src}>{asset.name}</option>
+              ))}
+            </select>
+            <input name="sortOrder" type="number" value={b.sortOrder} aria-label="Orden" class="w-full rounded-lg border border-ink/15 bg-canvas px-2 py-2 text-sm" />
+            <label class="flex items-center gap-2 whitespace-nowrap text-xs text-ink/70">
+              <input name="isMonochrome" type="checkbox" checked={b.isMonochrome} class="h-4 w-4 accent-ink" />
+              Blanco y negro
+            </label>
+            <button type="button" class="save-brand rounded-full bg-ink/10 px-3 py-1.5 text-xs font-medium">Guardar</button>
+            <button type="button" class="del-brand text-xs text-red-600">✕</button>
           </div>
         ))}
       </div>
@@ -87,7 +105,7 @@ if (d1) {
       <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-xl font-medium tracking-tight">Servicios</h2>
         <button id="add-service" type="button"
-          class="rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas hover:bg-accent-blue">
+          class="rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas">
           + Agregar
         </button>
       </div>
@@ -101,12 +119,124 @@ if (d1) {
             </div>
             <textarea name="description" rows="2" placeholder="Descripción" class="mt-2 w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm">{s.description}</textarea>
             <div class="mt-2 flex gap-2">
-              <button type="button" class="save-service rounded-full bg-ink/10 px-3 py-1.5 text-xs font-medium hover:bg-ink/20">Guardar</button>
-              <button type="button" class="del-service rounded-full px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50">Eliminar</button>
+              <button type="button" class="save-service rounded-full bg-ink/10 px-3 py-1.5 text-xs font-medium">Guardar</button>
+              <button type="button" class="del-service rounded-full px-3 py-1.5 text-xs font-medium text-red-600">Eliminar</button>
             </div>
           </div>
         ))}
       </div>
+    </section>
+
+    <section class="space-y-6 border-t border-ink/10 pt-8" id="appearance-settings">
+      <div>
+        <h2 class="text-xl font-medium tracking-tight">Apariencia por sección</h2>
+        <p class="mt-1 text-sm text-ink/60">
+          Elige una sección antes de editar. Los cambios se guardan solo en esa sección.
+        </p>
+      </div>
+
+      <label class="block max-w-sm text-sm font-medium">
+        Sección a personalizar
+        <select id="visual-section" class="mt-2 w-full rounded-lg border border-ink/15 bg-white px-3 py-2">
+          <option value="">Selecciona una sección…</option>
+          <option value="team">Quiénes somos</option>
+          <option value="services">Servicios</option>
+          <option value="footer-cta">CTA final</option>
+          <option value="blog">Banner del blog</option>
+          <option value="promo">Banner promocional</option>
+        </select>
+      </label>
+
+      <div id="visual-controls" class="grid gap-4 sm:grid-cols-2" aria-live="polite">
+        <p class="text-sm text-ink/55">Selecciona una sección para mostrar sus controles.</p>
+      </div>
+      <button id="save-visual-settings" type="button" disabled
+        class="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas disabled:opacity-40">
+        Guardar apariencia de esta sección
+      </button>
+      <button id="reset-visual-settings" type="button" title="Restablece los colores de todas las secciones"
+        class="ml-2 rounded-full border border-ink/15 px-5 py-2.5 text-sm font-medium text-ink">
+        Volver a los colores por defecto
+      </button>
+      <p id="visual-status" class="text-sm" role="status"></p>
+    </section>
+
+    <section class="space-y-5 border-t border-ink/10 pt-8" id="cursor-trail-settings">
+      <div>
+        <h2 class="text-xl font-medium tracking-tight">Imágenes del cursor</h2>
+        <p class="mt-1 text-sm text-ink/60">
+          Administra por separado las imágenes que aparecen en el Hero y en el CTA final. Puedes ordenarlas y subir hasta 30 por sección.
+          En local, usa <code>npm run build</code> y luego <code>npm run preview</code> para probar la entrega de imágenes desde R2.
+        </p>
+      </div>
+
+      {[
+        { key: 'hero', label: 'Hero', images: heroCursorImages },
+        { key: 'cta', label: 'CTA final', images: ctaCursorImages },
+      ].map(({ key, label, images }) => (
+        <div class="trail-editor rounded-2xl border border-ink/10 bg-white p-4" data-section={key} data-images={JSON.stringify(images)}>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-medium">{label}</h3>
+            <label class="cursor-pointer rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas">
+              Subir imágenes
+              <input class="trail-upload sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple />
+            </label>
+          </div>
+          <p class="trail-status mt-2 text-xs text-ink/55" role="status"></p>
+          <ol class="trail-list mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"></ol>
+        </div>
+      ))}
+    </section>
+
+    <section class="space-y-5 border-t border-ink/10 pt-8" id="optional-banners">
+      <div>
+        <h2 class="text-xl font-medium tracking-tight">Secciones opcionales</h2>
+        <p class="mt-1 text-sm text-ink/60">Activa o desactiva banners de la página principal.</p>
+      </div>
+      <label class="flex items-center justify-between gap-4 rounded-xl border border-ink/10 bg-white p-4">
+        <span>
+          <span class="block text-sm font-medium">Artículo más reciente del blog</span>
+          <span class="block text-xs text-ink/55">Muestra el último artículo publicado y un enlace para ver más blogs.</span>
+        </span>
+        <input id="blog-banner-enabled" type="checkbox" class="h-5 w-5 accent-accent-blue" checked={siteConfig.blog_banner_enabled === 'true'} />
+      </label>
+
+      <div class="rounded-xl border border-ink/10 bg-white p-4">
+        <label class="flex items-center justify-between gap-4">
+          <span>
+            <span class="block text-sm font-medium">Banner promocional</span>
+            <span class="block text-xs text-ink/55">Puedes ocultarlo con el interruptor; conserva el contenido guardado.</span>
+          </span>
+          <input id="promo-enabled" type="checkbox" class="h-5 w-5 accent-accent-blue" checked={siteConfig.promo_enabled === 'true'} />
+        </label>
+        <div class="promo-fields mt-4 grid gap-3 sm:grid-cols-2">
+          <label class="text-xs font-medium text-ink/70">
+            Titular
+            <input id="promo-title" maxlength="120" value={siteConfig.promo_title || ''} placeholder="Oferta especial" class="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm" />
+          </label>
+          <label class="text-xs font-medium text-ink/70">
+            Texto del botón
+            <input id="promo-button-label" maxlength="60" value={siteConfig.promo_button_label || ''} placeholder="Conocer oferta" class="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm" />
+          </label>
+          <label class="text-xs font-medium text-ink/70 sm:col-span-2">
+            Descripción
+            <textarea id="promo-body" maxlength="600" rows="3" placeholder="Describe brevemente la promoción" class="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm">{siteConfig.promo_body || ''}</textarea>
+          </label>
+          <label class="text-xs font-medium text-ink/70 sm:col-span-2">
+            Imagen (ruta del sitio o URL HTTPS)
+            <input id="promo-image" maxlength="500" value={siteConfig.promo_image || ''} placeholder="/api/media/..." class="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm" />
+          </label>
+          <label class="text-xs font-medium text-ink/70 sm:col-span-2">
+            Enlace del botón
+            <input id="promo-button-url" maxlength="500" value={siteConfig.promo_button_url || ''} placeholder="/contacto" class="mt-1 w-full rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm" />
+          </label>
+        </div>
+      </div>
+      <button id="save-feature-settings" type="button"
+        class="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas">
+        Guardar secciones opcionales
+      </button>
+      <p id="feature-status" class="text-sm" role="status"></p>
     </section>
   </div>
 
@@ -161,7 +291,14 @@ if (d1) {
         const card = btn.closest('.brand-card')!;
         const id = card.getAttribute('data-id');
         const vals = getValues(card, 'name', 'logoSvgOrUrl', 'sortOrder');
-        await apiCall('/api/admin/brands', 'POST', { id: id ? Number(id) : null, ...vals, sortOrder: Number(vals.sortOrder) });
+        const isMonochrome =
+          card.querySelector<HTMLInputElement>('[name="isMonochrome"]')?.checked ?? true;
+        await apiCall('/api/admin/brands', 'POST', {
+          id: id ? Number(id) : null,
+          ...vals,
+          sortOrder: Number(vals.sortOrder),
+          isMonochrome,
+        });
         location.reload();
       });
     });
@@ -203,6 +340,322 @@ if (d1) {
     document.getElementById('add-service')?.addEventListener('click', async () => {
       await apiCall('/api/admin/services', 'POST', { title: 'Nuevo servicio', description: '', previewMediaUrl: '', sortOrder: 99 });
       location.reload();
+    });
+
+    type VisualControl = { color: string; opacity: number; noise: number };
+    type VisualSettings = Record<string, VisualControl>;
+    const visualSections = document.getElementById('visual-section') as HTMLSelectElement | null;
+    const visualControls = document.getElementById('visual-controls');
+    const saveVisualButton = document.getElementById('save-visual-settings') as HTMLButtonElement | null;
+    const resetVisualButton = document.getElementById('reset-visual-settings') as HTMLButtonElement | null;
+    const visualStatus = document.getElementById('visual-status');
+    const visualDefaults: VisualSettings = {
+      button: { color: '#F55814', opacity: 100, noise: 0 },
+      card: { color: '#FFFFFF', opacity: 100, noise: 0 },
+      heading: { color: '#151313', opacity: 100, noise: 0 },
+      background: { color: '#F5F5F5', opacity: 100, noise: 0 },
+    };
+    let savedVisualSettings: Record<string, VisualSettings> = {};
+
+    async function requestAdmin(url: string, method: string, body?: object, form?: FormData) {
+      const response = await fetch(url, {
+        method,
+        headers: body ? { 'content-type': 'application/json' } : {},
+        body: form || (body ? JSON.stringify(body) : undefined),
+      });
+      const result = await response.json() as { ok?: boolean; error?: string; settings?: Record<string, string>; images?: string[] };
+      if (!response.ok || result.ok === false) throw new Error(result.error || 'No se pudo completar la solicitud.');
+      return result;
+    }
+
+    function renderVisualControls() {
+      if (!visualControls || !visualSections || !saveVisualButton) return;
+      const section = visualSections.value;
+      visualControls.replaceChildren();
+      saveVisualButton.disabled = !section;
+      if (!section) {
+        const prompt = document.createElement('p');
+        prompt.className = 'text-sm text-ink/55';
+        prompt.textContent = 'Selecciona una sección para mostrar sus controles.';
+        visualControls.appendChild(prompt);
+        return;
+      }
+
+      const labels: Record<string, string> = {
+        button: 'Botón',
+        card: 'Tarjeta',
+        heading: 'Titular',
+        background: 'Fondo',
+      };
+      const current = savedVisualSettings[section] || {};
+      Object.entries(labels).forEach(([element, label]) => {
+        const value = current[element] || visualDefaults[element];
+        const card = document.createElement('fieldset');
+        card.className = 'space-y-3 rounded-xl border border-ink/10 bg-white p-4';
+        const legend = document.createElement('legend');
+        legend.className = 'px-1 text-sm font-medium';
+        legend.textContent = label;
+        card.appendChild(legend);
+
+        const colorLabel = document.createElement('label');
+        colorLabel.className = 'flex items-center justify-between gap-3 text-xs text-ink/70';
+        colorLabel.appendChild(document.createTextNode('Color HEX'));
+        const colorInputs = document.createElement('span');
+        colorInputs.className = 'flex items-center gap-2';
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.value = /^#[0-9a-f]{6}$/i.test(value.color) ? value.color : '#FFFFFF';
+        picker.dataset.element = element;
+        picker.dataset.field = 'color';
+        picker.className = 'h-9 w-12 cursor-pointer rounded border border-ink/15 bg-white p-1';
+        const hex = document.createElement('input');
+        hex.type = 'text';
+        hex.value = picker.value.toUpperCase();
+        hex.maxLength = 7;
+        hex.pattern = '^#[0-9a-fA-F]{6}$';
+        hex.setAttribute('aria-label', `${label}: color hexadecimal`);
+        hex.dataset.element = element;
+        hex.dataset.field = 'hex';
+        hex.className = 'w-24 rounded border border-ink/15 px-2 py-2 font-mono text-xs';
+        picker.addEventListener('input', () => { hex.value = picker.value.toUpperCase(); });
+        hex.addEventListener('input', () => {
+          if (/^#[0-9a-f]{6}$/i.test(hex.value)) picker.value = hex.value;
+        });
+        colorInputs.appendChild(picker);
+        colorInputs.appendChild(hex);
+        colorLabel.appendChild(colorInputs);
+        card.appendChild(colorLabel);
+
+        for (const [field, title, initial] of [
+          ['opacity', 'Opacidad', value.opacity],
+          ['noise', 'Ruido / grano', value.noise],
+        ] as const) {
+          const row = document.createElement('label');
+          row.className = 'grid grid-cols-[1fr_auto] items-center gap-x-3 text-xs text-ink/70';
+          const caption = document.createElement('span');
+          caption.textContent = title;
+          const output = document.createElement('output');
+          output.className = 'font-mono text-ink/55';
+          output.textContent = `${initial}%`;
+          const range = document.createElement('input');
+          range.type = 'range';
+          range.min = '0';
+          range.max = '100';
+          range.value = String(initial);
+          range.dataset.element = element;
+          range.dataset.field = field;
+          range.className = 'col-span-2 w-full accent-accent-blue';
+          range.addEventListener('input', () => { output.textContent = `${range.value}%`; });
+          row.appendChild(caption);
+          row.appendChild(output);
+          row.appendChild(range);
+          card.appendChild(row);
+        }
+        visualControls.appendChild(card);
+      });
+    }
+
+    visualSections?.addEventListener('change', renderVisualControls);
+    saveVisualButton?.addEventListener('click', async () => {
+      if (!visualSections?.value || !visualControls || !visualStatus) return;
+      const settings: VisualSettings = {};
+      for (const element of ['button', 'card', 'heading', 'background']) {
+        const hex = visualControls.querySelector<HTMLInputElement>(`[data-element="${element}"][data-field="hex"]`)?.value.trim();
+        const opacity = Number(visualControls.querySelector<HTMLInputElement>(`[data-element="${element}"][data-field="opacity"]`)?.value);
+        const noise = Number(visualControls.querySelector<HTMLInputElement>(`[data-element="${element}"][data-field="noise"]`)?.value);
+        if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) {
+          visualStatus.textContent = `Revisa el color HEX de ${element}.`;
+          visualStatus.className = 'text-sm text-red-700';
+          return;
+        }
+        settings[element] = { color: hex, opacity, noise };
+      }
+      try {
+        await requestAdmin('/api/admin/site-settings', 'POST', {
+          kind: 'visual',
+          section: visualSections.value,
+          settings,
+        });
+        savedVisualSettings[visualSections.value] = settings;
+        visualStatus.textContent = 'Apariencia guardada para esta sección.';
+        visualStatus.className = 'text-sm text-green-700';
+      } catch (error) {
+        visualStatus.textContent = error instanceof Error ? error.message : 'Error guardando la apariencia.';
+        visualStatus.className = 'text-sm text-red-700';
+      }
+    });
+
+    resetVisualButton?.addEventListener('click', async () => {
+      if (!visualStatus || !confirm('¿Restablecer los colores de todas las secciones?')) return;
+      try {
+        await requestAdmin('/api/admin/site-settings?kind=visual', 'DELETE');
+        savedVisualSettings = {};
+        renderVisualControls();
+        visualStatus.textContent = 'Se restauraron los colores por defecto en todas las secciones.';
+        visualStatus.className = 'text-sm text-green-700';
+      } catch (error) {
+        visualStatus.textContent = error instanceof Error ? error.message : 'Error restableciendo los colores.';
+        visualStatus.className = 'text-sm text-red-700';
+      }
+    });
+
+    try {
+      const result = await requestAdmin('/api/admin/site-settings', 'GET');
+      Object.entries(result.settings || {}).forEach(([key, value]) => {
+        if (key.startsWith('visual:')) {
+          try {
+            savedVisualSettings[key.slice('visual:'.length)] = JSON.parse(value) as VisualSettings;
+          } catch {
+            savedVisualSettings[key.slice('visual:'.length)] = {};
+          }
+        }
+      });
+      renderVisualControls();
+    } catch (error) {
+      if (visualStatus) {
+        visualStatus.textContent = error instanceof Error ? error.message : 'No se pudieron cargar los ajustes.';
+        visualStatus.className = 'text-sm text-red-700';
+      }
+    }
+
+    function renderTrailEditor(editor: HTMLElement, images: string[]) {
+      const list = editor.querySelector<HTMLOListElement>('.trail-list');
+      if (!list) return;
+      editor.dataset.images = JSON.stringify(images);
+      list.replaceChildren();
+      images.forEach((src, index) => {
+        const item = document.createElement('li');
+        item.className = 'overflow-hidden rounded-lg border border-ink/10 bg-canvas';
+        const image = document.createElement('img');
+        image.src = src;
+        image.alt = `Imagen del cursor ${index + 1}`;
+        image.className = 'aspect-square w-full object-cover';
+        const controls = document.createElement('div');
+        controls.className = 'flex items-center justify-between gap-1 p-1.5';
+        const move = (offset: number, label: string) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = label;
+          button.disabled = index + offset < 0 || index + offset >= images.length;
+          button.className = 'rounded px-2 py-1 text-xs disabled:opacity-30';
+          button.addEventListener('click', async () => {
+            const reordered = [...images];
+            [reordered[index], reordered[index + offset]] = [reordered[index + offset], reordered[index]];
+            await updateTrail(editor, reordered, 'POST', { action: 'reorder' });
+          });
+          return button;
+        };
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Quitar';
+        remove.className = 'rounded px-2 py-1 text-xs text-red-700';
+        remove.addEventListener('click', async () => {
+          const section = editor.dataset.section;
+          if (!section) return;
+          const params = new URLSearchParams({ section, image: src });
+          await updateTrail(editor, [], 'DELETE', undefined, params.toString());
+        });
+        controls.appendChild(move(-1, '↑'));
+        controls.appendChild(move(1, '↓'));
+        controls.appendChild(remove);
+        item.appendChild(image);
+        item.appendChild(controls);
+        list.appendChild(item);
+      });
+    }
+
+    async function updateTrail(
+      editor: HTMLElement,
+      images: string[],
+      method: 'POST' | 'DELETE',
+      extra?: { action: string },
+      query?: string
+    ) {
+      const status = editor.querySelector('.trail-status');
+      const section = editor.dataset.section;
+      if (!section) return;
+      try {
+        let result: { images?: string[] };
+        if (method === 'DELETE') {
+          result = await requestAdmin(`/api/admin/cursor-images?${query}`, 'DELETE');
+        } else {
+          result = await requestAdmin('/api/admin/cursor-images', 'POST', {
+            section,
+            action: extra?.action || 'reorder',
+            images,
+          });
+        }
+        const updated = result.images || images;
+        renderTrailEditor(editor, updated);
+        if (status) {
+          status.textContent = 'Cambios guardados.';
+          status.className = 'trail-status mt-2 text-xs text-green-700';
+        }
+      } catch (error) {
+        if (status) {
+          status.textContent = error instanceof Error ? error.message : 'No se pudo actualizar la lista.';
+          status.className = 'trail-status mt-2 text-xs text-red-700';
+        }
+      }
+    }
+
+    document.querySelectorAll<HTMLElement>('.trail-editor').forEach((editor) => {
+      let images: string[] = [];
+      try {
+        images = JSON.parse(editor.dataset.images || '[]') as string[];
+      } catch {
+        images = [];
+      }
+      renderTrailEditor(editor, images);
+      editor.querySelector<HTMLInputElement>('.trail-upload')?.addEventListener('change', async (event) => {
+        const input = event.currentTarget as HTMLInputElement;
+        if (!input.files?.length) return;
+        const formData = new FormData();
+        formData.set('section', editor.dataset.section || '');
+        Array.from(input.files).forEach((file) => formData.append('images', file));
+        const status = editor.querySelector('.trail-status');
+        try {
+          const result = await requestAdmin('/api/admin/cursor-images', 'POST', undefined, formData);
+          renderTrailEditor(editor, result.images || []);
+          if (status) {
+            status.textContent = 'Imágenes subidas y guardadas.';
+            status.className = 'trail-status mt-2 text-xs text-green-700';
+          }
+        } catch (error) {
+          if (status) {
+            status.textContent = error instanceof Error ? error.message : 'No se pudieron subir las imágenes.';
+            status.className = 'trail-status mt-2 text-xs text-red-700';
+          }
+        } finally {
+          input.value = '';
+        }
+      });
+    });
+
+    document.getElementById('save-feature-settings')?.addEventListener('click', async () => {
+      const status = document.getElementById('feature-status');
+      const value = (id: string) => document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement;
+      try {
+        await requestAdmin('/api/admin/site-settings', 'POST', {
+          kind: 'features',
+          blogBannerEnabled: (document.getElementById('blog-banner-enabled') as HTMLInputElement).checked,
+          promoEnabled: (document.getElementById('promo-enabled') as HTMLInputElement).checked,
+          promoTitle: value('promo-title').value,
+          promoBody: value('promo-body').value,
+          promoImage: value('promo-image').value,
+          promoButtonLabel: value('promo-button-label').value,
+          promoButtonUrl: value('promo-button-url').value,
+        });
+        if (status) {
+          status.textContent = 'Secciones opcionales guardadas.';
+          status.className = 'text-sm text-green-700';
+        }
+      } catch (error) {
+        if (status) {
+          status.textContent = error instanceof Error ? error.message : 'No se pudieron guardar los ajustes.';
+          status.className = 'text-sm text-red-700';
+        }
+      }
     });
   </script>
 </AdminLayout>

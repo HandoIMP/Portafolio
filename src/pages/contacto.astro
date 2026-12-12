@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { getDb } from '../db';
 import { getHomeData } from '../lib/queries';
 import { SITE_DEFAULTS } from '../lib/site-config';
+import ButtonLabel from '../components/ButtonLabel.astro';
 
 const d1 = Astro.locals.runtime?.env?.DB;
 const db = d1 ? getDb(d1) : null;
@@ -27,7 +28,7 @@ const turnstileSiteKey = Astro.locals.runtime?.env?.TURNSTILE_SITE_KEY || '';
         </span>
         <h1 class="mt-4 text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl">
           Hagamos que tu marca se sienta{' '}
-          <span class="font-serif italic font-normal text-accent-blue">auténtica</span>.
+          <span class="heading-accent font-serif italic font-normal text-accent-blue">auténtica</span>.
         </h1>
         <p class="mt-4 text-base leading-relaxed text-ink/75">
           Cuéntanos qué estás construyendo, en qué etapa se encuentra tu negocio y cómo podemos
@@ -209,9 +210,10 @@ const turnstileSiteKey = Astro.locals.runtime?.env?.TURNSTILE_SITE_KEY || '';
               <button
                 id="contact-submit"
                 type="submit"
-                class="inline-flex items-center gap-2 rounded-full bg-accent-blue px-7 py-3.5 text-sm font-medium text-white transition-colors hover:bg-accent-orange disabled:opacity-50"
+                data-button-text-loop
+                class="inline-flex items-center gap-2 rounded-full bg-accent-blue px-7 py-3.5 text-sm font-medium text-white disabled:opacity-50"
               >
-                <span>Enviar mensaje</span>
+                <ButtonLabel text="Enviar mensaje" />
                 <span aria-hidden="true">→</span>
               </button>
             </div>

@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getDb } from '../db';
-import { getHomeData } from '../lib/queries';
+import { getHomeData, getLatestPublishedBlogPost } from '../lib/queries';
 import { SITE_DEFAULTS } from '../lib/site-config';
+import { CURSOR_STICKER_IMAGES, getVisualStyle } from '../lib/site-customization';
+import ButtonLabel from '../components/ButtonLabel.astro';
 
 const d1 = Astro.locals.runtime?.env?.DB;
 const db = d1 ? getDb(d1) : null;
@@ -11,177 +13,128 @@ const { projects, team, brands, services, settings } = await getHomeData(db);
 const heroTitlePrefix = settings.hero_title_prefix || SITE_DEFAULTS.heroTitlePrefix;
 const heroTitleAccent = settings.hero_title_accent || SITE_DEFAULTS.heroTitleAccent;
 const heroSubtitle = settings.hero_subtitle || SITE_DEFAULTS.heroSubtitle;
-const heroVideoUrl = settings.hero_video_url || '';
+const latestBlogPost =
+  settings.blog_banner_enabled === 'true' ? await getLatestPublishedBlogPost(db) : null;
 
-const showcaseCollage = [
-  { src: '/assets-general/Mckp-Pelican.webp', label: 'Identidad & Producto', badge: 'bg-accent-blue text-white' },
-  { src: '/assets-general/DigiCam.webp', label: 'Fotografía & Proceso', badge: 'bg-accent-green text-ink' },
-  { src: '/assets-general/Mckp-Puma.webp', label: 'Dirección de Arte', badge: 'bg-accent-orange text-white' },
-  { src: '/assets-general/llavero-imprudente.webp', label: 'Objetos de Marca', badge: 'bg-ink text-canvas' },
-];
+const heroTrailPool = [...CURSOR_STICKER_IMAGES, ...CURSOR_STICKER_IMAGES];
 ---
 
 <BaseLayout>
   <main>
-    <!-- 1. HERO SECTION -->
-    <section class="mx-auto max-w-7xl px-4 pt-8 pb-14 sm:px-6 sm:pt-12 sm:pb-20">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex items-center gap-2 rounded-full border border-ink/12 bg-white px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-ink">
-          <span class="h-2 w-2 rounded-full bg-accent-orange"></span>
-          <span>{SITE_DEFAULTS.tagline}</span>
-        </div>
-        <p class="text-xs font-medium uppercase tracking-wider text-ink/55">
-          {SITE_DEFAULTS.location}
-        </p>
-      </div>
-
-      <div class="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
-        <div class="lg:col-span-8">
-          <h1 class="text-[clamp(2.75rem,7vw,5.75rem)] font-medium leading-[0.98] tracking-tight text-ink">
-            {heroTitlePrefix}{' '}
-            <span class="font-serif italic font-normal text-accent-blue">{heroTitleAccent}</span>
-          </h1>
-        </div>
-        <div class="lg:col-span-4 lg:pb-2">
-          <p class="text-lg font-normal text-ink/75 sm:text-xl">{heroSubtitle}</p>
-          <div class="mt-5 flex flex-wrap items-center gap-3">
-            <a
-              href="#trabajo"
-              class="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas transition-colors hover:bg-accent-blue"
-            >
-              <span>Ver proyectos</span>
-              <span aria-hidden="true">↓</span>
-            </a>
-            <a
-              href="/contacto"
-              class="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink"
-            >
-              <span>Cotizar proyecto</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pieza central protagonista -->
-      <div class="mt-10 rounded-3xl border border-ink/12 bg-white p-4 sm:p-6">
-        {heroVideoUrl ? (
-          <div class="overflow-hidden rounded-2xl border border-ink/10 bg-ink">
-            <video
-              src={heroVideoUrl}
-              autoplay
-              loop
-              muted
-              playsinline
-              class="aspect-[16/9] w-full object-cover"
-            ></video>
-          </div>
-        ) : (
-          <div class="grid gap-4 md:grid-cols-12">
-            <div class="group relative overflow-hidden rounded-2xl border border-ink/10 bg-canvas md:col-span-7">
-              <img
-                src="/assets-general/5x7-win-in-silence.webp"
-                alt="Pieza editorial Imprudente Dept. Creativo"
-                class="h-full min-h-[260px] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:max-h-[460px]"
-                loading="eager"
-                fetchpriority="high"
-                decoding="async"
-              />
-              <div class="absolute inset-x-4 bottom-4 flex items-center justify-between gap-2 rounded-2xl border border-ink/12 bg-canvas/90 px-4 py-2.5 backdrop-blur-md">
-                <span class="text-xs font-medium text-ink sm:text-sm">
-                  Identidad, producción visual, fotografía y web
-                </span>
-                <span class="rounded-full bg-accent-green px-2.5 py-0.5 text-[11px] font-medium text-ink">
-                  2026
-                </span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 md:col-span-5">
-              {showcaseCollage.map((item) => (
-                <div class="group relative overflow-hidden rounded-2xl border border-ink/10 bg-canvas">
-                  <img
-                    src={item.src}
-                    alt={item.label}
-                    class="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="eager"
-                  />
-                  <span
-                    class:list={[
-                      'absolute left-2.5 bottom-2.5 rounded-full px-2.5 py-1 text-[11px] font-medium',
-                      item.badge,
-                    ]}
-                  >
-                    {item.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-
-    <!-- 2. BANDA DE MARCAS (Marquee CSS puro) -->
+    <!-- 1. HERO SECTION (Viewport height, centrado, cursor trail y banda de marcas abajo) -->
     <section
-      aria-label="Marcas y colaboraciones"
-      class="border-y border-ink/10 bg-white/60 py-6"
+      data-hero-stage
+      class="relative isolate flex min-h-[calc(100svh-5rem)] flex-col justify-between overflow-visible sm:min-h-[calc(100svh-6rem)]"
     >
-      <div class="marquee-wrap marquee-mask overflow-hidden">
-        <div class="marquee-track items-center gap-8 sm:gap-12">
-          {[...brands, ...brands].map((brand, idx) => (
-            <div class="flex shrink-0 items-center gap-8 sm:gap-12">
-              {brand.logoSvgOrUrl ? (
-                <img
-                  src={brand.logoSvgOrUrl}
-                  alt={brand.name}
-                  class="h-7 w-auto object-contain opacity-80 transition-opacity hover:opacity-100"
-                  loading="lazy"
-                />
-              ) : (
-                <span class="text-base font-medium tracking-tight text-ink/75 sm:text-lg">
-                  {brand.name}
-                </span>
-              )}
-              <span
-                aria-hidden="true"
-                class:list={[
-                  'h-1.5 w-1.5 rounded-full',
-                  idx % 3 === 0
-                    ? 'bg-accent-blue'
-                    : idx % 3 === 1
-                      ? 'bg-accent-orange'
-                      : 'bg-ink/30',
-                ]}
-              />
-            </div>
-          ))}
+      <!-- Capa trasera: imágenes de assets-general siguiendo el cursor -->
+      <div
+        data-hero-trail
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 z-0 overflow-visible"
+      >
+        {heroTrailPool.map((item) => (
+          <img
+            src={item}
+            alt=""
+            decoding="async"
+            loading="eager"
+            data-trail-item
+            class="pointer-events-none absolute top-0 left-0 h-auto w-24 opacity-0 sm:w-28 md:w-32"
+          />
+        ))}
+      </div>
+
+      <div
+        data-hero-shade
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 z-20 bg-gradient-to-b from-black/80 via-black/35 to-transparent opacity-0"
+      ></div>
+
+      <!-- Contenido principal centrado -->
+      <div class="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-10 text-center sm:px-6">
+        <h1
+          class="max-w-4xl text-center text-[clamp(2.85rem,7.5vw,6.25rem)] font-medium leading-[0.96] tracking-tight text-ink cursor-default"
+        >
+          {heroTitlePrefix}{' '}
+          <span data-hero-accent class="heading-accent font-serif italic font-normal text-accent-blue">
+            {heroTitleAccent}
+          </span>
+        </h1>
+
+        <div class="mt-7 flex flex-col items-center gap-4">
+          <p
+            class="text-lg font-normal text-ink/75 sm:text-xl cursor-default"
+          >
+            {heroSubtitle}
+          </p>
+          <a
+            href="/contacto"
+            data-button-text-loop
+            class="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas"
+          >
+            <ButtonLabel text="Empieza tu proyecto" />
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Banda de marcas alineada al final del hero -->
+      <div
+        aria-label="Marcas y colaboraciones"
+        class="relative z-10 w-full border-y border-ink/10 bg-transparent py-5"
+      >
+        <div class="marquee-wrap marquee-mask overflow-hidden">
+          <div class="marquee-track items-center gap-16 sm:gap-20 lg:gap-24">
+            {[...brands, ...brands].map((brand) => (
+              <div class="flex shrink-0 items-center overflow-visible">
+                {brand.logoSvgOrUrl ? (
+                  <img
+                    src={
+                      brand.logoSvgOrUrl.startsWith('/logofolio/Página ')
+                        ? brand.logoSvgOrUrl
+                        : brand.logoSvgOrUrl.replace('/logofolio/', '/logofolio/filtro/')
+                    }
+                    alt={brand.name}
+                    class:list={[
+                      'h-36 w-auto max-w-[20rem] object-contain opacity-80 transition-opacity hover:opacity-100',
+                      brand.isMonochrome && 'grayscale',
+                    ]}
+                    loading="lazy"
+                  />
+                ) : (
+                  <span class="text-base font-medium tracking-tight text-ink/75 sm:text-lg">
+                    {brand.name}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
 
     <!-- 3. EQUIPO / QUIÉNES SOMOS (Tarjetas Polaroid) -->
-    <section id="equipo" data-reveal class="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:py-24">
+    <section id="equipo" data-cms-target="background" style={getVisualStyle(settings, 'team', 'background')} class="mx-auto mt-16 max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:mt-24 lg:py-24">
       <div class="grid gap-10 lg:grid-cols-12 lg:items-center">
         <div class="lg:col-span-5">
-          <span class="inline-block rounded-full border border-ink/15 bg-white px-3 py-1 text-xs font-medium uppercase tracking-wider text-ink/70">
-            Quiénes somos
-          </span>
-          <h2 class="mt-4 text-3xl font-medium leading-[1.08] tracking-tight sm:text-5xl">
+          <h2 data-cms-target="heading" style={getVisualStyle(settings, 'team', 'heading')} class="text-3xl font-medium leading-[1.08] tracking-tight sm:text-5xl">
             Detrás de cada marca hay un{' '}
-            <span class="font-serif italic font-normal text-accent-orange">proceso vivo</span>.
+            <span class="heading-accent font-serif italic font-normal text-accent-orange">proceso vivo</span>.
           </h2>
           <p class="mt-4 text-base leading-relaxed text-ink/75">
-            En <strong>{SITE_DEFAULTS.brandName}</strong> creemos en el criterio visual honesto:
-            escuchamos la esencia de tu negocio, experimentamos con materiales e ideas y
-            construimos piezas que funcionan en el mundo real.
+            En <strong>{SITE_DEFAULTS.brandName}</strong> queremos mostrar personalidad:
+            escuchamos de tu proyecto, experimentamos con ideas y
+            creamos contigo una presencia autentica.
           </p>
           <div class="mt-6 flex items-center gap-3">
-            <img
-              src="/assets-general/color-pallets.webp"
-              alt="Paleta de trabajo Imprudente"
-              class="h-12 w-12 rounded-xl border border-ink/12 object-cover"
-              loading="lazy"
-            />
+            <div class="h-12 w-12 shrink-0 overflow-hidden">
+              <img
+                src="/assets-general/escudo-guaymas-sonora.webp"
+                alt="Escudo de Guaymas, Sonora"
+                class="h-full w-full scale-110 object-contain"
+                loading="lazy"
+              />
+            </div>
             <div class="text-xs text-ink/65">
               <p class="font-medium text-ink">Guaymas & San Carlos, Sonora</p>
               <p>Trabajando con marcas locales e internacionales</p>
@@ -189,32 +142,48 @@ const showcaseCollage = [
           </div>
         </div>
 
-        <div class="grid gap-8 sm:grid-cols-2 lg:col-span-7">
+        <div data-team-cards class="grid gap-8 sm:grid-cols-2 lg:col-span-7">
           {team.map((member, index) => {
             const rotation = member.rotationDeg || (index % 2 === 0 ? -2 : 2);
+            const cardStyle = [
+              `rotate: ${rotation}deg`,
+              getVisualStyle(settings, 'team', 'card'),
+              '--cms-opacity:100%',
+              '--cms-noise:0%',
+            ].filter(Boolean).join(';');
+            const photoUrl =
+              member.name === 'Alejandro'
+                ? '/quienes-somos/Perfil Alejandro.webp'
+                : member.name === 'Nuestro Proceso'
+                  ? '/quienes-somos/post-aurea.webp'
+                  : member.photoUrl;
             return (
-              <article
-                class="group rounded-2xl border border-ink/12 bg-white p-3.5 pb-5 shadow-sm transition-transform duration-300 hover:rotate-0 hover:-translate-y-1.5"
-                style={`transform: rotate(${rotation}deg);`}
-              >
-                <div class="overflow-hidden rounded-xl border border-ink/10 bg-canvas">
-                  <img
-                    src={member.photoUrl}
-                    alt={member.name}
-                    class="aspect-[4/4.2] w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                </div>
-                <div class="mt-4 px-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-lg font-medium tracking-tight text-ink">{member.name}</h3>
-                    <span class="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink/70 border border-ink/10">
-                      {member.role}
-                    </span>
+              <div data-reveal-item data-team-card-item data-team-card-index={index}>
+                <article
+                  data-team-card-surface
+                  data-cms-target="card"
+                  style={cardStyle}
+                  class="rounded-2xl border-2 border-accent-orange bg-white p-2.5 pb-5 shadow-[0_14px_32px_-12px_rgba(17,17,17,0.28)]"
+                >
+                  <div class="overflow-hidden rounded border border-ink/10 bg-canvas">
+                    <img
+                      src={photoUrl}
+                      alt={member.name}
+                      class="aspect-[4/4] w-full object-cover"
+                      loading="lazy"
+                    />
                   </div>
-                  <p class="mt-2 text-sm leading-relaxed text-ink/70">{member.bioShort}</p>
-                </div>
-              </article>
+                  <div class="mt-4 px-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <h3 data-cms-target="heading" data-team-card-heading style={getVisualStyle(settings, 'team', 'heading')} class="text-lg font-medium tracking-tight text-ink transition-colors duration-300">{member.name}</h3>
+                      <span data-team-card-role class="rounded-lg bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink/70 border border-ink/10 transition-colors duration-300">
+                        {member.role}
+                      </span>
+                    </div>
+                    <p data-team-card-copy class="mt-2 text-sm leading-relaxed text-ink/70 transition-colors duration-300">{member.bioShort}</p>
+                  </div>
+                </article>
+              </div>
             );
           })}
         </div>
@@ -222,15 +191,12 @@ const showcaseCollage = [
     </section>
 
     <!-- 4. TRABAJO RECIENTE -->
-    <section id="trabajo" data-reveal class="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 lg:py-20">
+    <section id="trabajo" data-reveal class="mx-auto mt-16 max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 lg:mt-24 lg:py-20">
       <div class="flex flex-col justify-between gap-4 border-b border-ink/10 pb-6 sm:flex-row sm:items-end">
         <div>
-          <span class="inline-block rounded-full border border-ink/15 bg-white px-3 py-1 text-xs font-medium uppercase tracking-wider text-ink/70">
-            Portafolio
-          </span>
-          <h2 class="mt-3 text-3xl font-medium tracking-tight sm:text-5xl">
+          <h2 class="text-3xl font-medium tracking-tight sm:text-5xl">
             Trabajo{' '}
-            <span class="font-serif italic font-normal text-accent-blue">reciente</span>
+            <span class="heading-accent font-serif italic font-normal text-accent-blue">reciente</span>
           </h2>
         </div>
         <p class="max-w-md text-sm text-ink/65">
@@ -246,10 +212,14 @@ const showcaseCollage = [
           </p>
         </div>
       ) : (
-        <div class="mt-10 grid gap-8 md:grid-cols-2">
+        <div data-project-stack class="mt-10 flex flex-col gap-8">
           {projects.map((project, index) => (
-            <article class="group flex flex-col overflow-hidden rounded-3xl border border-ink/12 bg-white transition-colors hover:border-ink/35">
-              <a href={`/trabajo/${project.slug}`} class="block overflow-hidden border-b border-ink/10 bg-canvas">
+            <article
+              data-project-card
+              data-project-card-theme={index % 4}
+              class="relative flex flex-col overflow-hidden rounded-3xl border-2 bg-white"
+            >
+              <a href={`/trabajo/${project.slug}`} class="block min-h-0 flex-1 overflow-hidden border-b border-ink/10 bg-canvas">
                 {project.coverType === 'video' ? (
                   <video
                     src={project.coverMediaUrl}
@@ -257,49 +227,32 @@ const showcaseCollage = [
                     loop
                     muted
                     playsinline
-                    class="aspect-[16/11] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    class="h-full min-h-[18rem] w-full object-cover"
                   ></video>
                 ) : (
                   <img
                     src={project.coverMediaUrl}
                     alt={project.title}
-                    class="aspect-[16/11] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    class="h-full min-h-[18rem] w-full object-cover"
                     loading={index < 2 ? 'eager' : 'lazy'}
                   />
                 )}
               </a>
 
-              <div class="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap gap-1.5">
-                      {project.disciplines.map((disc) => (
-                        <span class="rounded-full border border-ink/12 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink/80">
-                          {disc}
-                        </span>
-                      ))}
-                    </div>
-                    <span class="text-xs font-medium text-ink/50">{project.year}</span>
-                  </div>
-
-                  <h3 class="mt-4 text-2xl font-medium tracking-tight text-ink">
-                    <a href={`/trabajo/${project.slug}`} class="hover:text-accent-blue transition-colors">
-                      {project.title}
-                    </a>
-                  </h3>
-                  <p class="mt-2 text-sm leading-relaxed text-ink/70">{project.summary}</p>
+              <div class="grid grid-cols-2 items-center gap-3 p-5 sm:gap-6 sm:p-6">
+                <div class="flex flex-wrap gap-1.5">
+                  {project.disciplines.map((disc) => (
+                    <span class="rounded-full border border-ink/12 bg-canvas px-2.5 py-1 text-sm font-medium text-ink/80 sm:text-base">
+                      {disc}
+                    </span>
+                  ))}
                 </div>
 
-                <div class="mt-6 flex items-center justify-between border-t border-ink/8 pt-4">
-                  <span class="text-xs text-ink/55">{project.client}</span>
-                  <a
-                    href={`/trabajo/${project.slug}`}
-                    class="inline-flex items-center gap-1.5 text-sm font-medium text-ink transition-colors group-hover:text-accent-blue"
-                  >
-                    <span>Ver caso</span>
-                    <span aria-hidden="true">→</span>
+                <h3 class="min-w-0 text-right text-sm font-medium tracking-tight text-ink sm:text-base">
+                  <a href={`/trabajo/${project.slug}`} class="break-words">
+                    {project.title}
                   </a>
-                </div>
+                </h3>
               </div>
             </article>
           ))}
@@ -308,38 +261,49 @@ const showcaseCollage = [
     </section>
 
     <!-- 5. QUÉ HACEMOS (Servicios interactivos con preview) -->
-    <section id="servicios" data-reveal class="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:py-24">
-      <div class="grid gap-10 lg:grid-cols-12">
-        <div class="lg:col-span-5">
-          <span class="inline-block rounded-full bg-accent-green px-3 py-1 text-xs font-medium uppercase tracking-wider text-ink">
-            Qué hacemos
-          </span>
-          <h2 class="mt-4 text-3xl font-medium leading-[1.08] tracking-tight sm:text-5xl">
-            Capacidades diseñadas para{' '}
-            <span class="font-serif italic font-normal text-accent-blue">destacar</span>.
-          </h2>
-          <p class="mt-4 text-sm leading-relaxed text-ink/70 sm:text-base">
-            Desde el trazo inicial de un logotipo hasta la producción visual y su presencia digital.
-          </p>
+    <section id="servicios" data-reveal data-cms-target="background" style={getVisualStyle(settings, 'services', 'background')} class="mx-auto mt-16 max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:mt-24 lg:py-24">
+      <div class="max-w-3xl">
+        <h2 data-cms-target="heading" style={getVisualStyle(settings, 'services', 'heading')} class="text-3xl font-medium leading-[1.08] tracking-tight sm:text-5xl">
+          Capacidades diseñadas para{' '}
+          <span class="heading-accent font-serif italic font-normal text-accent-blue">destacar</span>
+        </h2>
+        <p class="mt-4 text-sm leading-relaxed text-ink/70 sm:text-base">
+          Desde el trazo inicial de un logotipo hasta la producción visual y su presencia digital.
+        </p>
+      </div>
 
-          <div class="mt-8 hidden overflow-hidden rounded-3xl border border-ink/12 bg-white p-3 lg:block">
-            <img
-              id="service-preview-img"
-              src={services[0]?.previewMediaUrl || '/projects/hcconstruccion/cover.webp'}
-              alt={services[0]?.title || 'Preview de servicio'}
-              class="aspect-[4/3] w-full rounded-2xl object-cover transition-opacity duration-300"
-              loading="lazy"
-            />
-            <p id="service-preview-caption" class="mt-3 px-2 text-xs font-medium text-ink/60">
+      <div class="mt-10 grid gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <div class="hidden overflow-hidden rounded-3xl border border-ink/12 bg-white lg:block">
+            <div class="grid">
+              <img
+                data-service-preview-layer
+                src={services[0]?.previewMediaUrl || '/projects/hcconstruccion/cover.webp'}
+                alt={services[0]?.title || 'Preview de servicio'}
+                aria-hidden="false"
+                class="col-start-1 row-start-1 h-auto w-full object-contain opacity-100 transition-opacity duration-200"
+                loading="eager"
+              />
+              <img
+                data-service-preview-layer
+                alt=""
+                aria-hidden="true"
+                class="col-start-1 row-start-1 h-auto w-full object-contain opacity-0 transition-opacity duration-200"
+                loading="eager"
+              />
+            </div>
+            <p id="service-preview-caption" class="px-5 py-4 text-sm font-medium text-ink/70">
               {services[0]?.title}
             </p>
           </div>
         </div>
 
-        <div class="divide-y divide-ink/12 rounded-3xl border border-ink/12 bg-white px-6 py-2 lg:col-span-7">
+        <div class="divide-y divide-ink/12 rounded-3xl border border-ink/12 bg-white px-6 py-2 lg:col-span-5">
           {services.map((service, index) => (
             <details
               open={index === 0}
+              data-cms-target="card"
+              style={getVisualStyle(settings, 'services', 'card')}
               class="group py-5"
               data-service-item
               data-preview-url={service.previewMediaUrl}
@@ -350,12 +314,14 @@ const showcaseCollage = [
                   <span class="text-xs font-medium text-ink/45">
                     0{index + 1}
                   </span>
-                  <h3 class="text-xl font-medium tracking-tight text-ink transition-colors group-hover:text-accent-blue sm:text-2xl">
+                  <h3 data-cms-target="heading" style={getVisualStyle(settings, 'services', 'heading')} class="text-xl font-medium tracking-tight text-ink sm:text-2xl">
                     {service.title}
                   </h3>
                 </div>
                 <span
                   aria-hidden="true"
+                  data-cms-target="button"
+                  style={getVisualStyle(settings, 'services', 'button')}
                   class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink/15 text-sm transition-transform group-open:rotate-45 group-open:bg-ink group-open:text-canvas"
                 >
                   +
@@ -380,42 +346,140 @@ const showcaseCollage = [
         </div>
       </div>
     </section>
+
+    {latestBlogPost && (
+      <section
+        class="mx-auto mt-16 mb-12 max-w-7xl scroll-mt-24 px-4 sm:px-6 lg:mt-24"
+      >
+        <div data-cms-target="background" style={getVisualStyle(settings, 'blog', 'background')} class="rounded-3xl">
+          <div data-cms-target="card" style={getVisualStyle(settings, 'blog', 'card')} class="grid overflow-hidden rounded-3xl border border-ink/12 bg-white md:grid-cols-2">
+          {latestBlogPost.coverUrl && (
+            <a href={`/blog/${latestBlogPost.slug}`} class="block overflow-hidden bg-canvas">
+              <img src={latestBlogPost.coverUrl} alt={latestBlogPost.title} loading="lazy" class="h-full min-h-56 w-full object-cover" />
+            </a>
+          )}
+          <div class="flex flex-col items-start justify-center p-7 sm:p-10">
+            <p class="text-xs font-medium uppercase tracking-wider text-ink/55">Del blog</p>
+            <h2 data-cms-target="heading" style={getVisualStyle(settings, 'blog', 'heading')} class="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+              {latestBlogPost.title}
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-ink/70">{latestBlogPost.excerpt}</p>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <a data-button-text-loop data-cms-target="button" style={getVisualStyle(settings, 'blog', 'button')} href={`/blog/${latestBlogPost.slug}`} class="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas">
+                <ButtonLabel text="Leer artículo" /> <span aria-hidden="true">→</span>
+              </a>
+              <a data-button-text-loop data-cms-target="button" style={getVisualStyle(settings, 'blog', 'button')} href="/blog" class="inline-flex items-center rounded-full border border-ink/15 px-5 py-2.5 text-sm font-medium text-ink">
+                <ButtonLabel text="Ver más blogs" />
+              </a>
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {settings.promo_enabled === 'true' && settings.promo_title && (
+      <section
+        class="mx-auto mt-16 mb-12 max-w-7xl px-4 sm:px-6 lg:mt-24"
+      >
+        <div data-cms-target="background" style={getVisualStyle(settings, 'promo', 'background')} class="rounded-3xl">
+          <div data-cms-target="card" style={getVisualStyle(settings, 'promo', 'card')} class="grid overflow-hidden rounded-3xl border border-ink/12 bg-accent-green md:grid-cols-2">
+          {settings.promo_image && (
+            <img src={settings.promo_image} alt="" loading="lazy" class="h-full min-h-56 w-full object-cover" />
+          )}
+          <div class="flex flex-col items-start justify-center p-7 sm:p-10">
+            <h2 data-cms-target="heading" style={getVisualStyle(settings, 'promo', 'heading')} class="text-2xl font-medium tracking-tight sm:text-3xl">
+              {settings.promo_title}
+            </h2>
+            {settings.promo_body && <p class="mt-3 text-sm leading-relaxed text-ink/75">{settings.promo_body}</p>}
+            {settings.promo_button_url && settings.promo_button_label && (
+              <a data-button-text-loop data-cms-target="button" style={getVisualStyle(settings, 'promo', 'button')} href={settings.promo_button_url} class="mt-6 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas">
+                <ButtonLabel text={settings.promo_button_label} /> <span aria-hidden="true">→</span>
+              </a>
+            )}
+          </div>
+          </div>
+        </div>
+      </section>
+    )}
   </main>
 
-  <script>
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const revealItems = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-
-    if (!reducedMotion && 'IntersectionObserver' in window) {
-      const revealObserver = new IntersectionObserver(
-        (entries, observer) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.setAttribute('data-reveal', 'visible');
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        { rootMargin: '0px 0px -10% 0px', threshold: 0.08 }
-      );
-
-      revealItems.forEach((item) => revealObserver.observe(item));
-    } else {
-      revealItems.forEach((item) => item.setAttribute('data-reveal', 'visible'));
+  <style>
+    [data-project-card][data-project-card-theme='0'] {
+      border-color: #0214B6;
     }
 
-    const previewImg = document.getElementById('service-preview-img') as HTMLImageElement | null;
+    [data-project-card][data-project-card-theme='1'] {
+      border-color: #F55814;
+    }
+
+    [data-project-card][data-project-card-theme='2'] {
+      border-color: #CDFD6C;
+    }
+
+    [data-project-card][data-project-card-theme='3'] {
+      border-color: #F332FF;
+    }
+    [data-team-card-surface] {
+      background-color: #FFFFFF !important;
+      color: #151313;
+    }
+
+    [data-team-card-surface] [data-team-card-heading],
+    [data-team-card-surface] [data-team-card-copy],
+    [data-team-card-surface] [data-team-card-role] {
+      color: #151313 !important;
+    }
+
+    [data-team-card-surface] [data-team-card-copy] {
+      opacity: 0.78;
+    }
+
+    [data-team-card-surface] [data-team-card-role] {
+      background-color: transparent !important;
+      border-color: color-mix(in srgb, #151313 35%, transparent);
+    }
+  </style>
+
+  <script>
+    const previewLayers = Array.from(
+      document.querySelectorAll<HTMLImageElement>('[data-service-preview-layer]')
+    );
     const previewCaption = document.getElementById('service-preview-caption');
     const items = Array.from(document.querySelectorAll<HTMLElement>('[data-service-item]'));
 
-    if (previewImg && items.length > 0) {
-      const updatePreview = (el: HTMLElement) => {
+    if (previewLayers.length === 2 && items.length > 0) {
+      let activeLayer = 0;
+      let updateToken = 0;
+
+      const updatePreview = async (el: HTMLElement) => {
         const url = el.dataset.previewUrl;
         const title = el.dataset.previewTitle || '';
-        if (url && previewImg.getAttribute('src') !== url) {
-          previewImg.setAttribute('src', url);
-          previewImg.setAttribute('alt', title);
-        }
+        if (!url) return;
+
+        const token = ++updateToken;
+        const nextLayer = activeLayer === 0 ? 1 : 0;
+        const nextImg = previewLayers[nextLayer];
+        const preload = new Image();
+
+        const loaded = await new Promise<boolean>((resolve) => {
+          preload.onload = () => resolve(true);
+          preload.onerror = () => {
+            console.error(`No se pudo cargar la imagen del servicio: ${url}`);
+            resolve(false);
+          };
+          preload.src = url;
+        });
+
+        if (!loaded || token !== updateToken) return;
+
+        nextImg.src = url;
+        nextImg.alt = title;
+        nextImg.setAttribute('aria-hidden', 'false');
+        previewLayers[activeLayer].setAttribute('aria-hidden', 'true');
+        nextImg.classList.replace('opacity-0', 'opacity-100');
+        previewLayers[activeLayer].classList.replace('opacity-100', 'opacity-0');
+        activeLayer = nextLayer;
         if (previewCaption) previewCaption.textContent = title;
       };
 
